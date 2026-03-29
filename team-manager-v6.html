@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة فريق العمل</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ══ WELCOME SCREEN ══ */
+#welcomeScreen {
+  position:fixed; inset:0; z-index:2000;
+  display:flex; align-items:center; justify-content:center;
+  background:#000;
+  overflow:hidden;
+}
+#welcomeScreen.hide {
+  animation: welcomeFadeOut 0.7s ease forwards;
+}
+@keyframes welcomeFadeOut {
+  to { opacity:0; pointer-events:none; }
+}
+.welcome-bg {
+  position:absolute; inset:0;
+  background: radial-gradient(ellipse 100% 100% at 50% 50%, #001a2a 0%, #000 70%);
+}
+.welcome-particles {
+  position:absolute; inset:0; overflow:hidden;
+}
+.welcome-particle {
+  position:absolute; border-radius:50%;
+  background:var(--accent); opacity:0;
+  animation: particleFloat linear infinite;
+}
+@keyframes particleFloat {
+  0%   { transform:translateY(110vh) scale(0); opacity:0; }
+  10%  { opacity:.6; }
+  90%  { opacity:.3; }
+  100% { transform:translateY(-10vh) scale(1); opacity:0; }
+}
+.welcome-content {
+  position:relative; z-index:1;
+  text-align:center; padding:2rem;
+  animation: welcomeIn 0.8s cubic-bezier(0.16,1,0.3,1) forwards;
+}
+@keyframes welcomeIn {
+  from { opacity:0; transform:translateY(40px) scale(0.9); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
+}
+.welcome-icon {
+  font-size:5rem; margin-bottom:1.2rem;
+  display:block;
+  animation: iconPulse 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px #00c9ff88);
+}
+@keyframes iconPulse {
+  0%,100% { transform:scale(1); filter:drop-shadow(0 0 20px #00c9ff88); }
+  50%      { transform:scale(1.08); filter:drop-shadow(0 0 40px #00c9ffcc); }
+}
+.welcome-title {
+  font-size:2.8rem; font-weight:900; margin-bottom:.6rem;
+  background:linear-gradient(135deg,#00c9ff,#ffffff,#00c9ff);
+  background-size:200%;
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  animation: shimmer 3s linear infinite;
+}
+@keyframes shimmer {
+  0%   { background-position:0% }
+  100% { background-position:200% }
+}
+.welcome-sub {
+  font-size:1.1rem; color:#8090a8; margin-bottom:2.5rem;
+  animation: fadeIn .6s .4s both;
+}
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.welcome-loader {
+  width:220px; height:4px; background:#ffffff15;
+  border-radius:4px; margin:0 auto 1.5rem; overflow:hidden;
+}
+.welcome-loader-bar {
+  height:100%; background:linear-gradient(90deg,#004a6000,#00c9ff,#004a6000);
+  border-radius:4px;
+  animation: loaderSlide 1.6s ease-in-out forwards;
+}
+@keyframes loaderSlide {
+  0%   { width:0%; opacity:1; }
+  80%  { width:100%; opacity:1; }
+  100% { width:100%; opacity:0; }
+}
+.welcome-enter-btn {
+  background:linear-gradient(135deg,#004a60,#00c9ff);
+  color:#fff; border:none; border-radius:14px;
+  padding:14px 40px; font-size:1.05rem; font-weight:900;
+  font-family:'Cairo',sans-serif; cursor:pointer;
+  box-shadow:0 0 30px #00c9ff44;
+  transition:all .3s; display:none;
+  animation: btnAppear .5s cubic-bezier(0.16,1,0.3,1) forwards;
+}
+@keyframes btnAppear {
+  from { opacity:0; transform:scale(0.8); }
+  to   { opacity:1; transform:scale(1); }
+}
+.welcome-enter-btn:hover {
+  transform:translateY(-3px) scale(1.04);
+  box-shadow:0 0 50px #00c9ff66;
+}
+.welcome-enter-btn.show { display:inline-block; }
+/* ══════════════════════════════════════
+   ROOT – DARK THEME (DEFAULT)
+══════════════════════════════════════ */
+:root {
+  --bg-primary:    #0a0c10;
+  --bg-secondary:  #111318;
+  --bg-card:       #161b22;
+  --bg-card-hover: #1c2230;
+  --accent:        #00c9ff;
+  --accent-2:      #0076a8;
+  --gold:          #f0c040;
+  --gold-dim:      #a07c10;
+  --silver:        #b0b8c8;
+  --text-primary:  #e8edf5;
+  --text-secondary:#8090a8;
+  --border:        #1e2840;
+  --border-accent: #00c9ff33;
+  --design:        #a78bfa;
+  --color:         #34d399;
+  --draw:          #f87171;
+  --write:         #fbbf24;
+  --shadow-glow:   0 0 30px #00c9ff18;
+  --radius:        14px;
+  --radius-sm:     8px;
+  --green:         #22dd88;
+  --red:           #ff5566;
+  --task-high:     #ff5566;
+  --task-med:      #fbbf24;
+  --task-low:      #34d399;
+}
+
+/* ══ LIGHT MODE ══ */
+body.light-mode {
+  --bg-primary:    #f5f7fa;
+  --bg-secondary:  #edf0f5;
+  --bg-card:       #ffffff;
+  --bg-card-hover: #f8fafc;
+  --text-primary:  #111827;
+  --text-secondary:#5a6a82;
+  --border:        #d1d9e6;
+  --border-accent: #00aadd44;
+  --shadow-glow:   0 0 30px #00c9ff15;
+  --accent:        #0099cc;
+  --accent-2:      #006b99;
+  --gold:          #c78f00;
+  --gold-dim:      #b07a00;
+}
+body.light-mode { background: var(--bg-primary); }
+body.light-mode::before {
+  background: radial-gradient(ellipse 70% 50% at 15% 5%,#0099cc0a 0%,transparent 55%),
+              radial-gradient(ellipse 50% 40% at 85% 90%,#6c3aed07 0%,transparent 55%);
+}
+body.light-mode nav { background: rgba(255,255,255,0.92); border-bottom:1px solid var(--border); box-shadow:0 1px 20px rgba(0,0,0,0.06); }
+body.light-mode .nav-link:hover, body.light-mode .nav-link.active { background:#e8f4fb; color:var(--accent); }
+body.light-mode .theme-btn, body.light-mode .lang-btn { background:#fff; border-color:var(--border); }
+body.light-mode .stat-pill { background:#fff; border-color:var(--border); box-shadow:0 1px 6px rgba(0,0,0,0.05); }
+body.light-mode .leader-card { background:linear-gradient(135deg,#fffbeb,#fef9e7); border-color:#e6b800; }
+body.light-mode .leader-card.deputy { background:linear-gradient(135deg,#eff8ff,#e0f0fb); border-color:#80b8d8; }
+body.light-mode .team-box { background:#fff; border-color:var(--border); }
+body.light-mode .member-card { background:#f8fafd; border-color:var(--border); }
+body.light-mode .member-card:hover { background:#edf4fb; }
+body.light-mode .chart-card { background:#fff; border-color:var(--border); }
+body.light-mode .lb-item { background:#f8fafd; border-color:var(--border); }
+body.light-mode .store-item-card { background:#fff; border-color:var(--border); }
+body.light-mode .store-item-card:hover { border-color:var(--accent); }
+body.light-mode .profile-hero { background:linear-gradient(135deg,#ffffff,#eef6fb); border-color:#c0dff0; }
+body.light-mode .hero-stat-box { background:#f0f7fc; border-color:#c8dfe8; }
+body.light-mode .site-logo-upload { background:#f0f7fc; border-color:#bdd8e8; }
+body.light-mode .modal { background:#fff; border-color:#c0dff0; box-shadow:0 20px 60px rgba(0,0,0,0.12); }
+body.light-mode .confirm-box { background:#fff; }
+body.light-mode .form-input, body.light-mode .form-select { background:#f5f7fa; border-color:var(--border); color:var(--text-primary); }
+body.light-mode .form-input:focus, body.light-mode .form-select:focus { border-color:var(--accent); background:#fff; }
+body.light-mode .toast { background:#fff; box-shadow:0 4px 20px rgba(0,0,0,0.1); }
+body.light-mode .save-indicator { background:#fff; }
+body.light-mode .pts-q-btn.add { background:#e6faf2; color:#148a56; border-color:#a0dfc0; }
+body.light-mode .pts-q-btn.sub { background:#fde8ea; color:#c0304a; border-color:#f0a8b0; }
+body.light-mode .task-card { background:#fff; border-color:var(--border); }
+body.light-mode .task-input-row input, body.light-mode .task-input-row select { background:#fff; border-color:var(--border); color:var(--text-primary); }
+body.light-mode .task-filter-btn { background:#f0f4f8; border-color:var(--border); color:var(--text-secondary); }
+body.light-mode .task-filter-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+body.light-mode .login-card { background:#fff; border-color:#c0dff0; }
+
+* { box-sizing:border-box; margin:0; padding:0; }
+
+body {
+  font-family:'Cairo',sans-serif;
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .35s,color .35s;
+}
+body::before {
+  content:''; position:fixed; inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%,#00c9ff12 0%,transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%,#7c3aed10 0%,transparent 60%);
+  pointer-events:none; z-index:0;
+}
+
+/* ══ LOGIN SCREEN ══ */
+#loginScreen {
+  position:fixed; inset:0; z-index:1000;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--bg-primary);
+  padding:1rem;
+}
+#loginScreen::before {
+  content:''; position:fixed; inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%,#00c9ff14 0%,transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%,#7c3aed12 0%,transparent 60%);
+  pointer-events:none;
+}
+.login-card {
+  background:var(--bg-card);
+  border:1.5px solid var(--border-accent);
+  border-radius:22px;
+  padding:2.5rem 2rem;
+  width:100%; max-width:380px;
+  box-shadow:0 24px 80px #0009, 0 0 60px #00c9ff10;
+  position:relative; z-index:1;
+  animation:fadeUp .45s cubic-bezier(0.16,1,0.3,1);
+  transition: box-shadow .4s;
+}
+.login-card:hover {
+  box-shadow:0 24px 80px #000b, 0 0 80px #00c9ff18;
+}
+.login-logo {
+  text-align:center; margin-bottom:1.8rem;
+}
+.login-logo-icon {
+  width:72px; height:72px; border-radius:18px;
+  background:linear-gradient(135deg,#004a60,#00c9ff22);
+  border:2px solid var(--accent);
+  display:flex; align-items:center; justify-content:center;
+  font-size:2rem; margin:0 auto 12px;
+  box-shadow:0 0 40px #00c9ff28;
+}
+.login-logo h2 { font-size:1.3rem; font-weight:900; color:var(--accent); }
+.login-logo p { font-size:.8rem; color:var(--text-secondary); margin-top:4px; }
+
+.login-tabs {
+  display:flex; gap:8px; margin-bottom:1.5rem;
+  background:var(--bg-secondary); border-radius:10px; padding:4px;
+}
+.login-tab {
+  flex:1; padding:7px 10px; border-radius:7px; border:none;
+  font-family:'Cairo',sans-serif; font-size:.85rem; font-weight:700;
+  cursor:pointer; transition:all .2s;
+  background:transparent; color:var(--text-secondary);
+}
+.login-tab.active { background:var(--accent); color:#000; }
+
+.login-form-group { margin-bottom:1rem; }
+.login-label { display:block; font-size:.78rem; font-weight:700; color:var(--text-secondary); margin-bottom:5px; }
+.login-input {
+  width:100%; background:var(--bg-secondary);
+  border:1.5px solid var(--border); border-radius:9px;
+  padding:10px 14px; color:var(--text-primary);
+  font-family:'Cairo',sans-serif; font-size:.9rem;
+  outline:none; transition:border-color .2s;
+}
+.login-input:focus { border-color:var(--accent); }
+body.light-mode .login-input { background:#f5f7fa; border-color:var(--border); }
+body.light-mode .login-input:focus { border-color:var(--accent); background:#fff; }
+
+.login-btn {
+  width:100%; background:var(--accent); color:#000;
+  border:none; border-radius:9px; padding:12px;
+  font-family:'Cairo',sans-serif; font-weight:900;
+  font-size:.95rem; cursor:pointer; transition:all .2s;
+  margin-top:0.5rem;
+}
+.login-btn:hover { filter:brightness(1.1); transform:translateY(-1px); }
+.login-error { color:var(--red); font-size:.8rem; text-align:center; margin-top:.5rem; min-height:20px; }
+.login-hint { font-size:.72rem; color:var(--text-secondary); text-align:center; margin-top:.8rem; opacity:.7; }
+
+/* ══ NAV ══ */
+nav {
+  position:sticky; top:0; z-index:100;
+  background:rgba(10,12,16,0.92);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+  padding:0 1.4rem;
+  display:flex; align-items:center; gap:10px;
+  height:62px;
+  transition:background .35s,box-shadow .35s;
+}
+.nav-logo {
+  font-size:1rem; font-weight:900; color:var(--accent);
+  display:flex; align-items:center; gap:8px; flex-shrink:0; cursor:pointer;
+}
+.nav-logo-img { width:36px; height:36px; border-radius:8px; object-fit:cover; border:2px solid var(--accent); display:none; }
+.nav-logo-img.has-img { display:block; }
+.nav-logo span { color:var(--text-primary); }
+.nav-links { display:flex; gap:2px; flex:1; justify-content:center; flex-wrap:wrap; }
+.nav-link {
+  padding:6px 13px; border-radius:8px; color:var(--text-secondary);
+  cursor:pointer; font-size:0.85rem; font-weight:600;
+  transition:all .22s cubic-bezier(0.16,1,0.3,1); border:none; background:none;
+  font-family:'Cairo',sans-serif; white-space:nowrap;
+  position:relative;
+}
+.nav-link:hover, .nav-link.active { background:var(--bg-card); color:var(--accent); transform:translateY(-1px); }
+.nav-link.active { box-shadow:0 2px 12px #00c9ff22; }
+.nav-controls { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.theme-btn, .lang-btn {
+  height:34px; border-radius:8px;
+  border:1px solid var(--border); background:var(--bg-card);
+  color:var(--text-secondary); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Cairo',sans-serif; font-weight:700; transition:all .2s;
+}
+.theme-btn { width:34px; font-size:1rem; }
+.lang-btn  { padding:0 10px; font-size:0.8rem; }
+.theme-btn:hover, .lang-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+/* Role badge in nav */
+.nav-role-badge {
+  padding:4px 10px; border-radius:6px;
+  font-size:.72rem; font-weight:800;
+  border:1px solid; white-space:nowrap;
+}
+.nav-role-badge.admin { background:#00c9ff15; color:var(--accent); border-color:var(--border-accent); }
+.nav-role-badge.user  { background:#f0c04015; color:var(--gold);  border-color:#f0c04040; }
+
+.nav-add-btn {
+  background:var(--accent); color:#000; border:none;
+  padding:7px 14px; border-radius:8px; font-weight:700;
+  font-size:0.85rem; cursor:pointer; font-family:'Cairo',sans-serif;
+  transition:all .2s; display:flex; align-items:center; gap:5px; white-space:nowrap;
+}
+.nav-add-btn:hover { filter:brightness(1.1); transform:translateY(-1px); }
+
+.nav-logout-btn {
+  height:34px; padding:0 12px; border-radius:8px;
+  border:1px solid var(--border); background:var(--bg-card);
+  color:var(--red); cursor:pointer;
+  font-family:'Cairo',sans-serif; font-weight:700; font-size:.8rem;
+  transition:all .2s; white-space:nowrap;
+}
+.nav-logout-btn:hover { border-color:var(--red); background:#ff556615; }
+
+/* ══ PAGES ══ */
+.page { display:none; animation:fadeUp .38s ease both; }
+.page.active { display:block; }
+main { position:relative; z-index:1; max-width:1200px; margin:0 auto; padding:1.8rem 1.4rem 4rem; }
+
+/* ══ USER VIEW BANNER ══ */
+.user-view-notice {
+  background:linear-gradient(135deg,#1a1500,#201800);
+  border:1px solid var(--gold-dim);
+  border-radius:12px; padding:.75rem 1.2rem;
+  margin-bottom:1.5rem;
+  display:flex; align-items:center; gap:10px;
+  font-size:.84rem; color:var(--gold);
+  display:none;
+}
+body.light-mode .user-view-notice { background:#fffdf0; border-color:#e6cc00; color:#8a6000; }
+.user-view-notice .uv-icon { font-size:1.1rem; }
+
+/* ══ HOME PAGE – Profile Hero ══ */
+.profile-hero {
+  display:grid; grid-template-columns:1fr auto 1fr;
+  align-items:center; gap:2rem;
+  background:linear-gradient(135deg,var(--bg-card) 0%,#131c2e 100%);
+  border:1px solid var(--border-accent); border-radius:22px;
+  padding:2rem 2.5rem; margin-bottom:2rem;
+  position:relative; overflow:hidden;
+  transition:background .35s,border-color .35s,box-shadow .35s;
+  box-shadow: 0 0 0 0 #00c9ff00;
+  animation: heroGlow 4s ease-in-out infinite;
+}
+@keyframes heroGlow {
+  0%,100% { box-shadow: 0 4px 30px #00c9ff08; }
+  50%      { box-shadow: 0 4px 50px #00c9ff18; }
+}
+.profile-hero::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse 55% 70% at 75% 40%,#00c9ff07,transparent);
+  pointer-events:none;
+}
+.profile-left { display:flex; flex-direction:column; gap:10px; }
+.hero-stat-box {
+  background:var(--bg-secondary); border-radius:12px;
+  padding:11px 16px; border:1px solid var(--border); text-align:center;
+  transition:background .35s,border-color .35s;
+}
+.hero-stat-box .val { font-size:1.5rem; font-weight:900; color:var(--accent); line-height:1; }
+.hero-stat-box .lbl { font-size:0.72rem; color:var(--text-secondary); font-weight:600; margin-top:3px; }
+.profile-center { display:flex; flex-direction:column; align-items:center; gap:14px; }
+.profile-banner-wrap { position:relative; }
+.profile-banner-img {
+  width:120px; height:120px; border-radius:18px;
+  border:3px solid var(--accent);
+  background:linear-gradient(135deg,var(--bg-secondary),var(--bg-card));
+  display:flex; align-items:center; justify-content:center;
+  font-size:2.6rem; overflow:hidden;
+  box-shadow:0 0 36px #00c9ff28;
+  transition:all .3s; object-fit:cover;
+}
+.profile-banner-img img { width:100%; height:100%; object-fit:cover; border-radius:15px; display:none; }
+.profile-banner-img img.show { display:block; }
+.profile-banner-img.editable:hover { box-shadow:0 0 56px #00c9ff44; transform:scale(1.03); cursor:pointer; }
+.profile-banner-overlay {
+  position:absolute; inset:0; border-radius:18px;
+  background:rgba(0,0,0,0.5);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition:opacity .2s; font-size:1.3rem; pointer-events:none;
+}
+.profile-banner-wrap:hover .profile-banner-overlay.show { opacity:1; }
+.profile-name-big {
+  font-size:1.55rem; font-weight:900; color:var(--text-primary);
+  text-align:center; transition:color .2s;
+  padding-bottom:2px;
+}
+.profile-name-big.editable { cursor:pointer; border-bottom:2px dashed transparent; }
+.profile-name-big.editable:hover { border-bottom-color:var(--accent); color:var(--accent); }
+.profile-tagline { font-size:0.82rem; color:var(--text-secondary); text-align:center; }
+.profile-right { display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+.profile-logo-area { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.site-logo-upload {
+  width:62px; height:62px; border-radius:12px;
+  border:2px dashed var(--border); background:var(--bg-secondary);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.4rem; overflow:hidden;
+  transition:all .2s; position:relative;
+}
+.site-logo-upload.editable { cursor:pointer; }
+.site-logo-upload.editable:hover { border-color:var(--accent); }
+.site-logo-upload img { width:100%; height:100%; object-fit:cover; border-radius:10px; display:none; }
+.site-logo-upload img.has-img { display:block; }
+.site-logo-upload input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.site-logo-txt { font-size:0.7rem; color:var(--text-secondary); }
+.site-name-display {
+  font-size:0.95rem; font-weight:800; color:var(--accent);
+  padding-bottom:2px; transition:all .2s;
+}
+.site-name-display.editable { cursor:pointer; border-bottom:1px dashed var(--border); }
+.site-name-display.editable:hover { border-color:var(--accent); }
+
+.stats-bar { display:flex; gap:.7rem; flex-wrap:wrap; margin-bottom:1.8rem; }
+.stat-pill {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:50px; padding:6px 14px;
+  display:flex; align-items:center; gap:7px;
+  font-size:0.83rem; color:var(--text-secondary); font-weight:600;
+  transition:background .35s,border-color .35s;
+}
+.stat-pill strong { color:var(--text-primary); }
+
+.section-label {
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:1.3rem; font-size:1rem; font-weight:700;
+  color:var(--text-secondary); letter-spacing:.5px;
+}
+.section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ══ LEADERSHIP ══ */
+.leadership { margin-bottom:2.5rem; }
+.leadership-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:1.1rem; }
+.leader-card {
+  background:linear-gradient(135deg,#1a1500,#201800);
+  border:1.5px solid var(--gold-dim); border-radius:var(--radius);
+  padding:1.4rem 1.1rem; text-align:center; position:relative;
+  overflow:hidden; transition:all .25s; cursor:default;
+}
+.leader-card::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg,#f0c04012 0%,transparent 60%);
+  pointer-events:none;
+}
+.leader-card:hover { border-color:var(--gold); transform:translateY(-5px); box-shadow:0 12px 40px #f0c04030, 0 0 30px #f0c04015; }
+.leader-card.deputy { background:linear-gradient(135deg,#0f1520,#141c28); border-color:#4a6080; }
+.leader-card.deputy::before { background:linear-gradient(135deg,#00c9ff10 0%,transparent 60%); }
+.leader-card.deputy:hover { border-color:var(--silver); box-shadow:0 8px 32px #b0b8c820; }
+.leader-crown { font-size:1.8rem; margin-bottom:8px; display:block; }
+.leader-avatar {
+  width:66px; height:66px; border-radius:50%;
+  background:linear-gradient(135deg,var(--gold-dim),var(--gold));
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.4rem; font-weight:900; color:#000;
+  margin:0 auto 10px; border:2px solid var(--gold); overflow:hidden;
+}
+.leader-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.deputy .leader-avatar { background:linear-gradient(135deg,#2a3a50,#3a5070); border-color:var(--silver); color:var(--silver); }
+.leader-name { font-size:.95rem; font-weight:700; color:var(--gold); }
+.deputy .leader-name { color:var(--silver); }
+.leader-rank { font-size:.75rem; color:var(--gold-dim); margin-top:3px; font-weight:600; }
+.deputy .leader-rank { color:#6080a0; }
+.leader-pts-display { font-size:.78rem; color:var(--text-secondary); margin-top:5px; }
+.leader-pts-display strong { color:var(--gold); }
+.deputy .leader-pts-display strong { color:var(--accent); }
+
+.card-actions { position:absolute; top:7px; left:7px; display:flex; gap:3px; opacity:0; transition:opacity .2s; }
+.leader-card:hover .card-actions { opacity:1; }
+.action-btn {
+  width:24px; height:24px; border-radius:6px; border:none;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:0.68rem; transition:all .2s;
+}
+.action-btn.del { background:#ff444420; color:#ff6666; border:1px solid #ff444440; }
+.action-btn.pts { background:#f0c04020; color:var(--gold);  border:1px solid #f0c04040; }
+.action-btn.edt { background:#00c9ff20; color:var(--accent);border:1px solid #00c9ff40; }
+.action-btn.del:hover { background:#ff4444; color:#fff; }
+.action-btn.pts:hover { background:var(--gold); color:#000; }
+.action-btn.edt:hover { background:var(--accent); color:#000; }
+
+/* ══ TEAMS PAGE ══ */
+.teams-page-head { margin-bottom:1.8rem; }
+.teams-page-title { font-size:1.5rem; font-weight:900; }
+.teams-page-sub { color:var(--text-secondary); font-size:.86rem; margin-top:4px; }
+.teams-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(255px,1fr)); gap:1.3rem; }
+.team-box {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden; transition:all .25s;
+}
+.team-box:hover { border-color:var(--border-accent); box-shadow:var(--shadow-glow); }
+.team-header {
+  padding:.9rem 1.1rem; display:flex; align-items:center; gap:9px;
+  border-bottom:1px solid var(--border);
+}
+.team-icon { width:38px; height:38px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:1.15rem; flex-shrink:0; }
+.team-design .team-icon { background:#a78bfa22; }
+.team-color  .team-icon { background:#34d39922; }
+.team-draw   .team-icon { background:#f8717122; }
+.team-write  .team-icon { background:#fbbf2422; }
+.team-name { font-size:.95rem; font-weight:700; }
+.team-design .team-name { color:var(--design); }
+.team-color  .team-name { color:var(--color);  }
+.team-draw   .team-name { color:var(--draw);   }
+.team-write  .team-name { color:var(--write);  }
+.team-count { margin-right:auto; background:var(--bg-secondary); border-radius:50px; padding:2px 9px; font-size:.76rem; color:var(--text-secondary); font-weight:600; }
+.team-members { padding:.75rem; display:flex; flex-direction:column; gap:7px; }
+.member-card {
+  background:var(--bg-secondary); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:9px 11px;
+  display:flex; align-items:center; gap:9px; transition:all .2s;
+  position:relative; cursor:default;
+}
+.member-card:hover { background:var(--bg-card-hover); border-color:#2a3850; }
+.member-avatar { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.85rem; font-weight:700; color:#000; flex-shrink:0; overflow:hidden; }
+.member-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.team-design .member-avatar { background:linear-gradient(135deg,#7c3aed,#a78bfa); }
+.team-color  .member-avatar { background:linear-gradient(135deg,#059669,#34d399); }
+.team-draw   .member-avatar { background:linear-gradient(135deg,#dc2626,#f87171); }
+.team-write  .member-avatar { background:linear-gradient(135deg,#d97706,#fbbf24); }
+.member-info { flex:1; min-width:0; }
+.member-name { font-size:.88rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.member-rank-lbl { font-size:.72rem; color:var(--text-secondary); margin-top:1px; }
+.member-pts-badge { font-size:.7rem; font-weight:700; color:var(--accent); background:var(--border-accent); padding:2px 7px; border-radius:50px; white-space:nowrap; }
+.member-card-actions { display:flex; gap:3px; opacity:0; transition:opacity .2s; }
+.member-card:hover .member-card-actions { opacity:1; }
+.team-empty { text-align:center; padding:1.4rem 1rem; color:var(--text-secondary); font-size:.83rem; }
+
+/* ══ TASKS PAGE ══ */
+.tasks-page-head { margin-bottom:1.8rem; }
+.tasks-page-title { font-size:1.5rem; font-weight:900; }
+.tasks-page-sub { color:var(--text-secondary); font-size:.86rem; margin-top:4px; }
+.task-input-row { display:flex; gap:10px; margin-bottom:1.2rem; flex-wrap:wrap; }
+.task-input-row input, .task-input-row select {
+  background:var(--bg-card); border:1.5px solid var(--border);
+  border-radius:9px; padding:9px 14px; color:var(--text-primary);
+  font-family:'Cairo',sans-serif; font-size:.9rem; outline:none; transition:border-color .2s;
+}
+.task-input-row input { flex:1; min-width:180px; }
+.task-input-row select { min-width:130px; }
+.task-input-row input:focus, .task-input-row select:focus { border-color:var(--accent); }
+.task-add-btn {
+  background:var(--accent); color:#000; border:none;
+  padding:9px 18px; border-radius:9px; font-weight:700;
+  font-size:.88rem; cursor:pointer; font-family:'Cairo',sans-serif;
+  white-space:nowrap; transition:all .2s;
+}
+.task-add-btn:hover { filter:brightness(1.1); }
+.task-filters { display:flex; gap:7px; margin-bottom:1.2rem; flex-wrap:wrap; }
+.task-filter-btn {
+  padding:5px 14px; border-radius:7px; cursor:pointer;
+  font-family:'Cairo',sans-serif; font-size:.82rem; font-weight:700;
+  border:1px solid var(--border); background:var(--bg-card);
+  color:var(--text-secondary); transition:all .2s;
+}
+.task-filter-btn.active { background:var(--accent); color:#000; border-color:var(--accent); }
+.task-filter-btn:hover:not(.active) { border-color:var(--accent); color:var(--accent); }
+.tasks-cols { display:grid; grid-template-columns:repeat(3,1fr); gap:1.1rem; }
+.tasks-col-head {
+  display:flex; align-items:center; gap:8px;
+  font-size:.9rem; font-weight:800; margin-bottom:.9rem;
+  padding-bottom:.6rem; border-bottom:2px solid var(--border);
+}
+.tasks-col-head .col-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.tasks-col-count { margin-right:auto; font-size:.75rem; color:var(--text-secondary); font-weight:600; background:var(--bg-secondary); padding:1px 7px; border-radius:50px; }
+.task-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:10px; padding:.85rem 1rem; margin-bottom:.6rem;
+  transition:all .2s; position:relative;
+  border-right:3px solid transparent;
+}
+.task-card:hover { border-color:var(--border-accent); transform:translateX(-2px); }
+.task-card.high  { border-right-color:var(--task-high); }
+.task-card.med   { border-right-color:var(--task-med);  }
+.task-card.low   { border-right-color:var(--task-low);  }
+.task-card.done  { opacity:.55; }
+.task-title { font-size:.9rem; font-weight:700; margin-bottom:6px; }
+.task-meta  { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:7px; }
+.task-priority-badge { font-size:.68rem; font-weight:800; padding:2px 8px; border-radius:6px; }
+.high-badge { background:#ff556622; color:var(--task-high); }
+.med-badge  { background:#fbbf2422; color:var(--task-med);  }
+.low-badge  { background:#34d39922; color:var(--task-low);  }
+.task-assignee { font-size:.72rem; color:var(--text-secondary); }
+.task-date { font-size:.68rem; color:var(--text-secondary); }
+.task-card-actions { display:flex; gap:6px; }
+.task-action-btn {
+  padding:4px 11px; border-radius:6px; border:none;
+  font-family:'Cairo',sans-serif; font-size:.72rem; font-weight:700;
+  cursor:pointer; transition:all .2s;
+}
+.task-done-btn { background:#22dd8820; color:var(--green); border:1px solid #22dd8840; }
+.task-done-btn:hover { background:var(--green); color:#000; }
+.task-done-undo-btn { background:#f0c04020; color:var(--gold); border:1px solid #f0c04040; }
+.task-done-undo-btn:hover { background:var(--gold); color:#000; }
+.task-del-btn { background:#ff556620; color:var(--red); border:1px solid #ff556640; }
+.task-del-btn:hover { background:var(--red); color:#fff; }
+.tasks-empty { text-align:center; padding:1.5rem 1rem; color:var(--text-secondary); font-size:.83rem; }
+
+/* ══ STORE PAGE ══ */
+.store-header-wrap { margin-bottom:1.5rem; }
+.store-title { font-size:1.5rem; font-weight:900; }
+.store-sub { color:var(--text-secondary); font-size:.86rem; margin-top:4px; }
+.store-toolbar { display:flex; gap:10px; margin-bottom:1.4rem; flex-wrap:wrap; align-items:center; }
+.store-search {
+  flex:1; min-width:180px; background:var(--bg-card);
+  border:1.5px solid var(--border); border-radius:9px;
+  padding:9px 14px; color:var(--text-primary);
+  font-family:'Cairo',sans-serif; font-size:.88rem; outline:none; transition:border-color .2s;
+}
+.store-search:focus { border-color:var(--accent); }
+body.light-mode .store-search { background:#fff; border-color:var(--border); }
+.store-add-btn {
+  background:var(--accent); color:#000; border:none;
+  padding:9px 18px; border-radius:9px; font-weight:700;
+  font-size:.88rem; cursor:pointer; font-family:'Cairo',sans-serif; transition:all .2s; white-space:nowrap;
+}
+.store-add-btn:hover { filter:brightness(1.1); }
+.store-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:1.2rem; }
+.store-item-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden; transition:all .25s;
+}
+.store-item-card:hover { border-color:var(--border-accent); box-shadow:var(--shadow-glow), 0 8px 30px rgba(0,0,0,0.2); transform:translateY(-5px); }
+.store-item-img {
+  height:130px; background:var(--bg-secondary);
+  display:flex; align-items:center; justify-content:center;
+  font-size:2.5rem; overflow:hidden;
+}
+.store-item-img img { width:100%; height:100%; object-fit:cover; }
+.store-item-body { padding:.9rem; }
+.store-item-name { font-size:.9rem; font-weight:800; margin-bottom:4px; }
+.store-item-desc { font-size:.75rem; color:var(--text-secondary); margin-bottom:.7rem; line-height:1.4; }
+.store-item-footer { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.store-item-price { font-size:.88rem; font-weight:900; color:var(--gold); }
+.store-item-actions-row { display:flex; gap:5px; }
+.store-del-btn {
+  width:28px; height:28px; border-radius:6px;
+  background:#ff556620; color:var(--red); border:1px solid #ff556640;
+  cursor:pointer; font-size:.8rem; transition:all .2s; display:flex; align-items:center; justify-content:center;
+}
+.store-del-btn:hover { background:var(--red); color:#fff; }
+.store-buy-btn {
+  background:var(--accent); color:#000; border:none;
+  padding:5px 14px; border-radius:6px; font-weight:700;
+  font-size:.8rem; cursor:pointer;
+  font-family:'Cairo',sans-serif; transition:all .2s;
+}
+.store-buy-btn:hover { filter:brightness(1.1); }
+.store-empty { text-align:center; padding:3.5rem 1rem; color:var(--text-secondary); grid-column:1/-1; }
+.store-empty-icon { font-size:2.8rem; margin-bottom:10px; }
+
+/* ══ NEWS PAGE ══ */
+.news-page-head { margin-bottom:1.8rem; }
+.news-page-title { font-size:1.5rem; font-weight:900; }
+.news-page-sub { color:var(--text-secondary); font-size:.86rem; margin-top:4px; }
+
+/* News add form */
+.news-add-form {
+  background: var(--bg-card);
+  border: 2px solid var(--border-accent);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.4rem;
+  margin-bottom: 1.8rem;
+  box-shadow: 0 4px 24px #00c9ff0a;
+  transition: all .3s;
+}
+body.light-mode .news-add-form {
+  background: #fff;
+  border-color: #0099cc44;
+  box-shadow: 0 4px 20px rgba(0,153,204,0.08);
+}
+.news-form-inner { display:flex; flex-direction:column; gap:.75rem; }
+.news-form-input {
+  width:100%; background:var(--bg-secondary); border:1.5px solid var(--border);
+  border-radius:9px; padding:10px 14px; color:var(--text-primary);
+  font-family:'Cairo',sans-serif; font-size:.95rem; outline:none; transition:border-color .2s;
+  font-weight:700;
+}
+.news-form-input:focus { border-color:var(--accent); }
+body.light-mode .news-form-input { background:#f5f7fa; border-color:#c8d4e4; }
+body.light-mode .news-form-input:focus { background:#fff; border-color:var(--accent); }
+.news-form-textarea {
+  width:100%; background:var(--bg-secondary); border:1.5px solid var(--border);
+  border-radius:9px; padding:10px 14px; color:var(--text-primary);
+  font-family:'Cairo',sans-serif; font-size:.88rem; outline:none; transition:border-color .2s;
+  resize:vertical; min-height:80px; line-height:1.6;
+}
+.news-form-textarea:focus { border-color:var(--accent); }
+body.light-mode .news-form-textarea { background:#f5f7fa; border-color:#c8d4e4; }
+body.light-mode .news-form-textarea:focus { background:#fff; border-color:var(--accent); }
+.news-form-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.news-form-select {
+  flex:1; min-width:140px; background:var(--bg-secondary); border:1.5px solid var(--border);
+  border-radius:9px; padding:9px 13px; color:var(--text-primary);
+  font-family:'Cairo',sans-serif; font-size:.88rem; outline:none; transition:border-color .2s;
+}
+.news-form-select:focus { border-color:var(--accent); }
+body.light-mode .news-form-select { background:#f5f7fa; border-color:#c8d4e4; }
+.news-add-btn {
+  background:var(--accent); color:#000; border:none;
+  padding:9px 22px; border-radius:9px; font-weight:800;
+  font-size:.9rem; cursor:pointer; font-family:'Cairo',sans-serif;
+  transition:all .25s; white-space:nowrap; display:flex; align-items:center; gap:5px;
+}
+.news-add-btn:hover { filter:brightness(1.12); transform:translateY(-2px); box-shadow:0 6px 20px #00c9ff44; }
+
+/* News list */
+.news-list { display:flex; flex-direction:column; gap:1rem; }
+.news-card {
+  background:var(--bg-card);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius);
+  padding:1.2rem 1.4rem;
+  position:relative; overflow:hidden;
+  transition:all .3s;
+  animation: newsCardIn .45s cubic-bezier(0.16,1,0.3,1) both;
+}
+.news-card:hover {
+  transform:translateY(-3px);
+  box-shadow:0 8px 32px rgba(0,0,0,0.15), 0 0 0 1px var(--border-accent);
+}
+body.light-mode .news-card {
+  background:#fff;
+  border-color:#c8d4e4;
+  box-shadow:0 2px 12px rgba(0,0,0,0.06);
+}
+body.light-mode .news-card:hover {
+  box-shadow:0 8px 28px rgba(0,0,0,0.1), 0 0 0 1.5px #0099cc44;
+}
+.news-card::before {
+  content:'';
+  position:absolute; top:0; right:0;
+  width:4px; height:100%;
+  border-radius:0 var(--radius) var(--radius) 0;
+}
+.news-card.tag-info::before   { background:var(--accent); }
+.news-card.tag-success::before{ background:var(--green); }
+.news-card.tag-warn::before   { background:var(--gold); }
+.news-card.tag-event::before  { background:#a78bfa; }
+
+.news-card-header { display:flex; align-items:flex-start; gap:10px; margin-bottom:.6rem; }
+.news-tag-badge {
+  font-size:.7rem; font-weight:800; padding:3px 10px; border-radius:50px;
+  white-space:nowrap; flex-shrink:0;
+}
+.news-card.tag-info   .news-tag-badge { background:var(--border-accent); color:var(--accent); border:1px solid var(--accent)44; }
+.news-card.tag-success .news-tag-badge { background:#22dd8822; color:var(--green); border:1px solid #22dd8844; }
+.news-card.tag-warn   .news-tag-badge { background:#f0c04022; color:var(--gold); border:1px solid #f0c04044; }
+.news-card.tag-event  .news-tag-badge { background:#a78bfa22; color:#a78bfa; border:1px solid #a78bfa44; }
+
+.news-title { font-size:1rem; font-weight:900; flex:1; line-height:1.4; }
+.news-body { font-size:.87rem; color:var(--text-secondary); line-height:1.7; margin-bottom:.8rem; }
+body.light-mode .news-body { color:#4a5a72; }
+.news-footer { display:flex; align-items:center; gap:10px; }
+.news-date { font-size:.72rem; color:var(--text-secondary); opacity:.7; flex:1; }
+.news-del-btn {
+  width:28px; height:28px; border-radius:7px;
+  background:#ff556618; color:var(--red); border:1px solid #ff556630;
+  cursor:pointer; font-size:.8rem; transition:all .2s;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition:opacity .2s, background .2s;
+}
+.news-card:hover .news-del-btn { opacity:1; }
+.news-del-btn:hover { background:var(--red); color:#fff; }
+.news-empty { text-align:center; padding:4rem 1rem; color:var(--text-secondary); }
+.news-empty-icon { font-size:3rem; margin-bottom:.8rem; display:block; opacity:.4; }
+.news-nav-btn { position:relative; }
+.news-nav-btn .news-badge {
+  position:absolute; top:2px; left:2px;
+  width:8px; height:8px; border-radius:50%;
+  background:var(--red); border:2px solid var(--bg-primary);
+  display:none;
+}
+.news-nav-btn.has-news .news-badge { display:block; animation:badgePulse 1.5s ease infinite; }
+@keyframes badgePulse {
+  0%,100%{ transform:scale(1); opacity:1; }
+  50%    { transform:scale(1.4); opacity:.7; }
+}
+@keyframes newsCardIn {
+  from { opacity:0; transform:translateX(30px) scale(0.97); }
+  to   { opacity:1; transform:translateX(0) scale(1); }
+}
+@keyframes newsCardOut {
+  from { opacity:1; transform:scale(1); max-height:300px; }
+  to   { opacity:0; transform:scale(0.9) translateX(40px); max-height:0; margin:0; padding:0; }
+}
+
+/* ══ ENHANCED LIGHT MODE – borders & clarity ══ */
+body.light-mode .profile-hero {
+  background: linear-gradient(135deg,#ffffff 0%,#eef5fb 100%) !important;
+  border: 2px solid #b8d8f0;
+  box-shadow: 0 4px 24px rgba(0,153,204,0.1), 0 1px 4px rgba(0,0,0,0.06);
+}
+body.light-mode .hero-stat-box {
+  background: #f0f7fc;
+  border: 1.5px solid #c0d8ea;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+body.light-mode .stat-pill {
+  background:#fff;
+  border: 1.5px solid #c8d4e4;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+}
+body.light-mode .team-box {
+  background:#fff;
+  border: 1.5px solid #c8d4e4;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+}
+body.light-mode .team-header { border-bottom: 1.5px solid #d4dfe8; }
+body.light-mode .member-card {
+  background:#f5f9fc;
+  border: 1.5px solid #c8d4e4;
+}
+body.light-mode .member-card:hover { background:#eaf3fb; border-color:#a0c8e0; }
+body.light-mode .chart-card {
+  background:#fff;
+  border: 1.5px solid #c8d4e4;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+}
+body.light-mode .lb-item {
+  background:#f5f9fc;
+  border: 1.5px solid #c8d4e4;
+}
+body.light-mode .task-card {
+  background:#fff;
+  border: 1.5px solid #c8d4e4;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+}
+body.light-mode .task-card:hover { border-color:#a0c8e0; }
+body.light-mode .leader-card {
+  background: linear-gradient(135deg,#fffdf0,#fff8d8);
+  border: 2px solid #d4a800;
+}
+body.light-mode .leader-card.deputy {
+  background: linear-gradient(135deg,#eff8ff,#dceefb);
+  border: 2px solid #7ab8d8;
+}
+body.light-mode nav {
+  background:rgba(255,255,255,0.95);
+  border-bottom: 2px solid #d0dcea;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+}
+body.light-mode .modal {
+  background:#fff;
+  border: 2px solid #b0d4ee;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.14);
+}
+body.light-mode .confirm-box {
+  background:#fff;
+  border: 2px solid #ff5566;
+}
+
+/* ══ ENHANCED ANIMATIONS ══ */
+@keyframes floatUp {
+  0%   { transform:translateY(0); }
+  50%  { transform:translateY(-8px); }
+  100% { transform:translateY(0); }
+}
+@keyframes pulseRing {
+  0%   { box-shadow: 0 0 0 0 var(--accent)44; }
+  70%  { box-shadow: 0 0 0 12px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes slideInLeft {
+  from { opacity:0; transform:translateX(-30px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+@keyframes slideInRight {
+  from { opacity:0; transform:translateX(30px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+@keyframes bounceIn {
+  0%   { transform:scale(0.5); opacity:0; }
+  60%  { transform:scale(1.1); opacity:1; }
+  80%  { transform:scale(0.95); }
+  100% { transform:scale(1); }
+}
+@keyframes glowPulse {
+  0%,100% { filter:drop-shadow(0 0 4px var(--accent)88); }
+  50%      { filter:drop-shadow(0 0 18px var(--accent)cc); }
+}
+.leader-crown { animation: floatUp 3s ease-in-out infinite; }
+.leader-avatar { animation: pulseRing 3s ease-out infinite; }
+.stat-pill:hover { animation: bounceIn .3s ease both; border-color:var(--accent)88; }
+.profile-banner-img { animation: glowPulse 4s ease-in-out infinite; }
+
+/* ══ MOBILE IMPROVEMENTS ══ */
+@media(max-width:780px) {
+  nav { padding:0 .8rem; gap:4px; height:56px; }
+  .nav-logo span { display:none; }
+  .nav-links { gap:1px; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:2px; }
+  .nav-links::-webkit-scrollbar { display:none; }
+  .nav-link { padding:5px 8px; font-size:.75rem; flex-shrink:0; }
+  .nav-controls { gap:4px; }
+  .lang-btn { display:none; }
+  .nav-role-badge { display:none; }
+  main { padding:1rem .75rem 5rem; }
+  .profile-hero { grid-template-columns:1fr; gap:1rem; padding:1.2rem 1rem; }
+  .profile-left { flex-direction:row; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .hero-stat-box { min-width:90px; flex:1; }
+  .profile-right { align-items:center; flex-direction:row; justify-content:center; flex-wrap:wrap; gap:10px; }
+  .profile-logo-area { align-items:center; }
+  .stats-bar { gap:.5rem; }
+  .stat-pill { font-size:.76rem; padding:5px 10px; }
+  .charts-grid { grid-template-columns:1fr; }
+  .form-row { grid-template-columns:1fr; }
+  .tasks-cols { grid-template-columns:1fr; }
+  .login-card { padding:1.8rem 1.2rem; }
+  .leadership-grid { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:.75rem; }
+  .leader-card { padding:1rem .8rem; }
+  .teams-grid { grid-template-columns:1fr; }
+  .news-add-form { padding:1rem; }
+  .task-input-row { gap:7px; }
+  .task-input-row input { min-width:140px; }
+  .modal { padding:1.4rem 1.1rem; border-radius:14px; }
+  .pts-quick { gap:4px; }
+  .pts-q-btn { padding:5px 9px; font-size:.78rem; }
+  /* Bottom nav for mobile */
+  .mobile-bottom-nav {
+    display:flex; position:fixed; bottom:0; left:0; right:0; z-index:150;
+    background:var(--bg-card); border-top:2px solid var(--border);
+    backdrop-filter:blur(20px); padding:6px 0 8px;
+    box-shadow:0 -4px 20px rgba(0,0,0,0.15);
+  }
+  body.light-mode .mobile-bottom-nav {
+    background:rgba(255,255,255,0.96);
+    border-top:2px solid #c8d4e4;
+    box-shadow:0 -4px 20px rgba(0,0,0,0.08);
+  }
+  .mobile-nav-item {
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+    padding:4px 0; cursor:pointer; border:none; background:none;
+    color:var(--text-secondary); font-family:'Cairo',sans-serif;
+    transition:all .2s; border-radius:8px;
+  }
+  .mobile-nav-item .mn-icon { font-size:1.2rem; line-height:1; }
+  .mobile-nav-item .mn-label { font-size:.6rem; font-weight:700; }
+  .mobile-nav-item.active { color:var(--accent); }
+  .mobile-nav-item.active .mn-icon { transform:scale(1.15); }
+  .nav-links { display:none !important; }
+  .nav-add-btn span { display:none; }
+  .nav-add-btn { padding:7px 10px; }
+}
+@media(min-width:781px) {
+  .mobile-bottom-nav { display:none !important; }
+}
+
+.stats-page-head { margin-bottom:1.8rem; }
+.stats-page-title { font-size:1.5rem; font-weight:900; }
+.stats-page-sub { color:var(--text-secondary); font-size:.86rem; margin-top:4px; }
+.charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:1.3rem; margin-bottom:1.4rem; }
+.chart-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:1.3rem; transition:background .35s,border-color .35s; }
+.chart-card-title { font-size:.86rem; font-weight:800; color:var(--text-secondary); margin-bottom:1.1rem; }
+.chart-canvas-wrap { position:relative; height:190px; }
+.leaderboard { display:flex; flex-direction:column; gap:7px; margin-top:.5rem; }
+.lb-item { display:flex; align-items:center; gap:11px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 13px; transition:all .2s; }
+.lb-item:hover { border-color:var(--border-accent); }
+.lb-rank { font-size:.95rem; font-weight:900; width:26px; text-align:center; }
+.lb-rank.r1 { color:var(--gold); }
+.lb-rank.r2 { color:var(--silver); }
+.lb-rank.r3 { color:#cd7f32; }
+.lb-ava { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:800; color:#000; overflow:hidden; flex-shrink:0; }
+.lb-ava img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.lb-info { flex:1; min-width:0; }
+.lb-name { font-size:.88rem; font-weight:700; }
+.lb-team { font-size:.7rem; color:var(--text-secondary); }
+.lb-bar-wrap { width:100px; }
+.lb-bar-bg { background:var(--border); border-radius:4px; height:4px; overflow:hidden; }
+.lb-bar { height:4px; border-radius:4px; background:linear-gradient(90deg,var(--accent-2),var(--accent)); }
+.lb-pts { font-size:.72rem; font-weight:800; color:var(--accent); margin-top:3px; }
+
+/* ══ MODALS ══ */
+.modal-overlay {
+  position:fixed; inset:0; background:#000000b2;
+  backdrop-filter:blur(10px); z-index:200;
+  display:flex; align-items:center; justify-content:center; padding:1rem;
+  opacity:0; pointer-events:none; transition:opacity .25s;
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--bg-card); border:1px solid var(--border-accent);
+  border-radius:18px; padding:1.8rem; width:100%; max-width:440px;
+  box-shadow:0 24px 64px #0009;
+  transform:translateY(28px) scale(.97); transition:transform .3s ease;
+}
+.modal-overlay.open .modal { transform:translateY(0) scale(1); }
+.modal-title { font-size:1.15rem; font-weight:900; color:var(--accent); margin-bottom:1.4rem; display:flex; align-items:center; gap:8px; }
+.photo-upload-area {
+  border:2px dashed var(--border); border-radius:var(--radius-sm);
+  padding:.9rem; text-align:center; cursor:pointer;
+  transition:all .2s; position:relative; overflow:hidden; margin-bottom:.9rem;
+}
+.photo-upload-area:hover { border-color:var(--accent); background:var(--border-accent); }
+.photo-upload-area input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.photo-preview-img { width:60px; height:60px; border-radius:50%; object-fit:cover; margin:0 auto 5px; display:none; border:2px solid var(--accent); }
+.photo-placeholder-icon { font-size:1.5rem; display:block; margin-bottom:3px; }
+.photo-placeholder-txt { color:var(--text-secondary); font-size:.78rem; }
+.form-group { margin-bottom:1rem; }
+.form-label { display:block; font-size:.78rem; font-weight:700; color:var(--text-secondary); margin-bottom:5px; }
+.form-input,.form-select {
+  width:100%; background:var(--bg-secondary); border:1.5px solid var(--border);
+  border-radius:8px; padding:9px 13px; color:var(--text-primary);
+  font-family:'Cairo',sans-serif; font-size:.9rem; transition:border-color .2s; outline:none;
+}
+.form-input:focus,.form-select:focus { border-color:var(--accent); }
+.form-select option { background:var(--bg-card); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.modal-actions { display:flex; gap:9px; margin-top:1.4rem; }
+.btn-submit {
+  flex:1; background:var(--accent); color:#000; border:none;
+  padding:10px; border-radius:8px; font-weight:800; font-size:.95rem;
+  cursor:pointer; font-family:'Cairo',sans-serif; transition:all .2s;
+}
+.btn-submit:hover { filter:brightness(1.1); }
+.btn-cancel {
+  padding:10px 18px; background:var(--bg-secondary);
+  border:1px solid var(--border); color:var(--text-secondary);
+  border-radius:8px; cursor:pointer; font-family:'Cairo',sans-serif;
+  font-size:.86rem; font-weight:600; transition:all .2s;
+}
+.btn-cancel:hover { border-color:#ff4444; color:#ff6666; }
+.pts-current { font-size:2.6rem; font-weight:900; color:var(--accent); text-align:center; margin:.5rem 0; }
+.pts-quick { display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin:.5rem 0; }
+.pts-q-btn { padding:5px 12px; border-radius:8px; border:none; font-family:'Cairo',sans-serif; font-weight:700; font-size:.83rem; cursor:pointer; transition:all .2s; }
+.pts-q-btn.add { background:#22dd8820; color:var(--green); border:1px solid #22dd8840; }
+.pts-q-btn.sub { background:#ff556620; color:var(--red);  border:1px solid #ff556640; }
+.pts-q-btn.add:hover { background:var(--green); color:#000; }
+.pts-q-btn.sub:hover { background:var(--red);  color:#fff; }
+.confirm-overlay {
+  position:fixed; inset:0; background:#000000b2; z-index:300;
+  display:flex; align-items:center; justify-content:center; padding:1rem;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.confirm-overlay.open { opacity:1; pointer-events:all; }
+.confirm-box { background:var(--bg-card); border:1px solid var(--red); border-radius:var(--radius); padding:1.7rem; width:100%; max-width:310px; text-align:center; transform:scale(.95); transition:transform .25s; }
+.confirm-overlay.open .confirm-box { transform:scale(1); }
+.confirm-icon { font-size:2.2rem; margin-bottom:10px; }
+.confirm-title { font-size:.98rem; font-weight:800; margin-bottom:5px; }
+.confirm-sub { font-size:.8rem; color:var(--text-secondary); margin-bottom:1.1rem; }
+.confirm-actions { display:flex; gap:9px; }
+.btn-danger { flex:1; background:var(--red); color:#fff; border:none; padding:9px; border-radius:8px; font-weight:800; font-size:.88rem; cursor:pointer; font-family:'Cairo',sans-serif; }
+
+.store-modal { max-width:470px; }
+.store-img-preview-area {
+  border:2px dashed var(--border); border-radius:var(--radius-sm);
+  height:110px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; position:relative; overflow:hidden; margin-bottom:.9rem; transition:all .2s;
+}
+.store-img-preview-area:hover { border-color:var(--accent); }
+.store-img-preview-area input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.store-img-preview-area img { width:100%; height:100%; object-fit:cover; display:none; }
+.store-img-preview-area img.has-img { display:block; }
+
+.toast {
+  position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--bg-card); border:1px solid var(--accent); color:var(--accent);
+  padding:10px 26px; border-radius:50px; font-size:.9rem; font-weight:700;
+  z-index:400; opacity:0; transition:all .35s cubic-bezier(0.16,1,0.3,1); pointer-events:none; white-space:nowrap;
+  box-shadow:0 6px 30px rgba(0,201,255,0.2), 0 4px 24px rgba(0,0,0,0.2);
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.toast.error { border-color:var(--red); color:var(--red); box-shadow:0 6px 30px rgba(255,85,102,0.2); }
+
+.save-indicator {
+  position:fixed; bottom:2rem; right:2rem;
+  background:var(--bg-card); border:1px solid var(--green);
+  color:var(--green); padding:5px 12px; border-radius:50px;
+  font-size:.75rem; font-weight:700; z-index:300;
+  opacity:0; transition:opacity .3s; pointer-events:none;
+}
+.save-indicator.show { opacity:1; }
+
+/* ══ ADMIN-ONLY ELEMENTS ══ */
+.admin-only { /* shown by default, hidden for users */ }
+body.user-mode .admin-only { display:none !important; }
+/* User-only elements */
+.user-only { display:none; }
+body.user-mode .user-only { display:flex; }
+
+/* ══ NEON TEAM NAME ══ */
+.neon-team-name {
+  background: linear-gradient(135deg, #00c9ff, #fff, #a78bfa, #00c9ff);
+  background-size: 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: neonShimmer 4s linear infinite;
+  filter: drop-shadow(0 0 8px #00c9ff66);
+}
+@keyframes neonShimmer {
+  0%   { background-position: 0% 50%; filter: drop-shadow(0 0 8px #00c9ff66); }
+  50%  { background-position: 100% 50%; filter: drop-shadow(0 0 18px #00c9ffaa); }
+  100% { background-position: 0% 50%; filter: drop-shadow(0 0 8px #00c9ff66); }
+}
+.nav-logo .neon-team-name {
+  font-size:1rem; font-weight:900;
+}
+
+/* ══ ENHANCED ANIMATIONS ══ */
+@keyframes cardAddIn {
+  from { opacity:0; transform:translateY(-18px) scale(0.94); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes cardDeleteOut {
+  0%   { opacity:1; transform:scale(1) translateX(0); max-height:200px; margin-bottom:.6rem; }
+  40%  { opacity:.2; transform:scale(0.92) translateX(30px); }
+  100% { opacity:0; transform:scale(0.85) translateX(60px); max-height:0; margin-bottom:0; padding:0; }
+}
+@keyframes memberAddIn {
+  from { opacity:0; transform:translateX(-20px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+@keyframes memberDeleteOut {
+  0%   { opacity:1; max-height:80px; margin-bottom:7px; }
+  50%  { opacity:0; transform:scale(0.9) translateX(20px); }
+  100% { opacity:0; max-height:0; margin-bottom:0; padding:0; }
+}
+@keyframes storeCardIn {
+  from { opacity:0; transform:scale(0.88) translateY(16px); }
+  to   { opacity:1; transform:scale(1) translateY(0); }
+}
+@keyframes storeCardOut {
+  0%   { opacity:1; transform:scale(1); max-height:300px; }
+  100% { opacity:0; transform:scale(0.85) rotate(-3deg); max-height:0; margin:0; padding:0; }
+}
+@keyframes taskIn {
+  from { opacity:0; transform:translateX(-16px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+@keyframes ptsFlash {
+  0%,100% { transform:scale(1); }
+  50%      { transform:scale(1.25); color:#fff; text-shadow:0 0 20px var(--accent); }
+}
+.task-card { animation: taskIn .3s ease both; }
+.member-card { animation: memberAddIn .3s ease both; }
+.store-item-card { animation: storeCardIn .35s ease both; }
+
+/* ══ ENHANCED DELETE BUTTON ══ */
+.action-btn.del:hover {
+  background:var(--red); color:#fff;
+  box-shadow: 0 0 12px #ff556688;
+  transform:scale(1.15);
+}
+
+/* ══ IMPROVED LIGHT MODE ══ */
+body.light-mode {
+  --bg-primary: #f0f4f8;
+  --bg-secondary: #e4eaf2;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f3f7fb;
+  --text-primary: #0f1923;
+  --text-secondary: #4a5a72;
+  --border: #c8d4e4;
+  --border-accent: #0099cc44;
+  --shadow-glow: 0 0 30px #00c9ff18;
+  --accent: #0088bb;
+  --accent-2: #006090;
+  --gold: #c07800;
+  --gold-dim: #a06000;
+}
+
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+@media(max-width:780px) {
+  nav { padding:0 1rem; gap:6px; }
+  .nav-logo span { display:none; }
+  .nav-link { padding:5px 8px; font-size:.78rem; }
+  main { padding:1.2rem .9rem 3rem; }
+  .profile-hero { grid-template-columns:1fr; gap:1.2rem; padding:1.4rem; }
+  .profile-right { align-items:center; }
+  .profile-logo-area { align-items:center; }
+  .stats-bar { gap:.5rem; }
+  .charts-grid { grid-template-columns:1fr; }
+  .form-row { grid-template-columns:1fr; }
+  .tasks-cols { grid-template-columns:1fr; }
+  .login-card { padding:1.8rem 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ WELCOME SCREEN ══ -->
+<div id="welcomeScreen">
+  <div class="welcome-bg"></div>
+  <div class="welcome-particles" id="welcomeParticles"></div>
+  <div class="welcome-content">
+    <span class="welcome-icon">🏆</span>
+    <div class="welcome-title">نظام إدارة الفريق</div>
+    <div class="welcome-sub">مرحباً بك — Team Manager Pro</div>
+    <div class="welcome-loader"><div class="welcome-loader-bar"></div></div>
+    <button class="welcome-enter-btn" id="welcomeEnterBtn" onclick="dismissWelcome()">ابدأ الآن ✨</button>
+  </div>
+</div>
+
+<!-- ══ LOGIN SCREEN ══ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">🏆</div>
+      <h2 data-ar="نظام إدارة الفريق" data-en="Team Manager">نظام إدارة الفريق</h2>
+      <p data-ar="سجّل الدخول للمتابعة" data-en="Sign in to continue">سجّل الدخول للمتابعة</p>
+    </div>
+    <div class="login-tabs">
+      <button class="login-tab active" id="adminTabBtn" onclick="switchLoginTab('admin')" data-ar="👑 أدمن" data-en="👑 Admin">👑 أدمن</button>
+      <button class="login-tab"       id="userTabBtn"  onclick="switchLoginTab('user')"  data-ar="👤 مستخدم" data-en="👤 User">👤 مستخدم</button>
+    </div>
+    <div id="loginAdminForm">
+      <div class="login-form-group">
+        <label class="login-label" data-ar="كلمة مرور الأدمن" data-en="Admin Password">كلمة مرور الأدمن</label>
+        <input type="password" class="login-input" id="adminPassInput" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+    </div>
+    <div id="loginUserForm" style="display:none">
+      <div class="login-form-group">
+        <label class="login-label" data-ar="الدخول كمشاهد" data-en="View as Guest">الدخول كمشاهد</label>
+        <p style="font-size:.78rem;color:var(--text-secondary);line-height:1.5" data-ar="يمكنك استعراض الفريق والإحصائيات دون صلاحية التعديل." data-en="You can browse the team and stats without edit access.">يمكنك استعراض الفريق والإحصائيات دون صلاحية التعديل.</p>
+      </div>
+    </div>
+    <div class="login-error" id="loginError"></div>
+    <button class="login-btn" onclick="doLogin()" data-ar="دخول" data-en="Login">دخول</button>
+    <div class="login-hint" id="loginHint" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav id="mainNav" style="display:none">
+  <div class="nav-logo" onclick="showPage('home',document.querySelector('.nav-link'))">
+    <img class="nav-logo-img" id="navLogoImg" alt="logo">
+    <span id="navLogoText" class="neon-team-name">فريق العمل</span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showPage('home',this)"  data-ar="🏠 الرئيسية"   data-en="🏠 Home">🏠 الرئيسية</button>
+    <button class="nav-link"        onclick="showPage('teams',this)" data-ar="👥 الفرق"       data-en="👥 Teams">👥 الفرق</button>
+    <button class="nav-link"        onclick="showPage('tasks',this)" data-ar="✅ المهام"      data-en="✅ Tasks">✅ المهام</button>
+    <button class="nav-link"        onclick="showPage('stats',this)" data-ar="📊 الإحصائيات" data-en="📊 Stats">📊 الإحصائيات</button>
+    <button class="nav-link news-nav-btn" onclick="showPage('news',this)" data-ar="📰 الأخبار" data-en="📰 News">📰 الأخبار<span class="news-badge"></span></button>
+  </div>
+  <div class="nav-controls">
+    <span class="nav-role-badge admin" id="navRoleBadge">👑 أدمن</span>
+    <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+    <button class="lang-btn"  onclick="toggleLang()"  id="langBtn">EN</button>
+    <button class="nav-add-btn admin-only" onclick="openAddModal()">➕ <span data-ar="إضافة" data-en="Add">إضافة</span></button>
+    <button class="nav-logout-btn" onclick="doLogout()" data-ar="خروج" data-en="Logout">خروج</button>
+  </div>
+</nav>
+
+<main id="mainContent" style="display:none">
+
+<!-- ══ PAGE: HOME ══ -->
+<div class="page active" id="page-home">
+
+  <!-- User notice -->
+  <div class="user-view-notice user-only" id="userNoticeHome">
+    <span class="uv-icon">👁️</span>
+    <span data-ar="أنت في وضع المشاهدة — لا يمكنك تعديل بيانات الفريق." data-en="You are in view mode — editing is disabled.">أنت في وضع المشاهدة — لا يمكنك تعديل بيانات الفريق.</span>
+  </div>
+
+  <div class="profile-hero">
+    <div class="profile-left">
+      <div class="hero-stat-box">
+        <div class="val" id="heroTotalMembers">0</div>
+        <div class="lbl" data-ar="إجمالي الأعضاء" data-en="Total Members">إجمالي الأعضاء</div>
+      </div>
+      <div class="hero-stat-box">
+        <div class="val" id="heroTotalPts" style="color:var(--gold)">0</div>
+        <div class="lbl" data-ar="مجموع النقاط" data-en="Total Points">مجموع النقاط</div>
+      </div>
+      <div class="hero-stat-box">
+        <div class="val" id="heroTasksDone" style="color:var(--green)">0</div>
+        <div class="lbl" data-ar="مهام منجزة" data-en="Tasks Done">مهام منجزة</div>
+      </div>
+    </div>
+    <div class="profile-center">
+      <div class="profile-banner-wrap" id="profileBannerWrap">
+        <div class="profile-banner-img" id="profileBannerDiv">🏆
+          <img id="profileBannerImg" alt="">
+        </div>
+        <div class="profile-banner-overlay admin-only" id="bannerOverlay">📷</div>
+      </div>
+      <input type="file" id="profilePhotoInput" accept="image/*" style="display:none" onchange="handleProfilePhoto(event)">
+      <div class="profile-name-big admin-only neon-team-name" id="profileNameDisplayAdmin" onclick="editProfileName()" title="اضغط للتعديل">فريق العمل</div>
+      <div class="profile-name-big neon-team-name" id="profileNameDisplayUser" style="display:none">فريق العمل</div>
+      <div class="profile-tagline admin-only" data-ar="اضغط على الصورة أو الاسم للتعديل" data-en="Click photo or name to edit">اضغط على الصورة أو الاسم للتعديل</div>
+    </div>
+    <div class="profile-right">
+      <div class="profile-logo-area">
+        <div class="site-logo-upload admin-only editable" title="شعار الفريق" id="logoUploadAdmin">
+          <img id="siteLogoImg" alt="logo">
+          <input type="file" accept="image/*" onchange="handleLogoUpload(event)">
+          <span id="siteLogoPlaceholder">🏷️</span>
+        </div>
+        <div class="site-logo-upload" id="logoViewUser" style="display:none;cursor:default">
+          <img id="siteLogoImgUser" alt="logo">
+          <span id="siteLogoPlaceholderUser">🏷️</span>
+        </div>
+        <div class="site-logo-txt" data-ar="شعار الفريق" data-en="Team Logo">شعار الفريق</div>
+      </div>
+      <div>
+        <div class="site-name-display admin-only editable" id="siteNameDisplayAdmin" onclick="editSiteName()">فريق العمل</div>
+        <div class="site-name-display" id="siteNameDisplayUser" style="display:none">فريق العمل</div>
+        <div class="admin-only" style="font-size:.7rem;color:var(--text-secondary);margin-top:2px" data-ar="اضغط للتعديل" data-en="Click to edit">اضغط للتعديل</div>
+      </div>
+      <div class="hero-stat-box">
+        <div class="val" id="heroLeadersCount" style="color:var(--gold)">0</div>
+        <div class="lbl" data-ar="قادة ونواب" data-en="Leaders">قادة ونواب</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="statsBar"></div>
+  <section class="leadership">
+    <div class="section-label"><span>👑</span><span data-ar="القيادة" data-en="Leadership">القيادة</span></div>
+    <div class="leadership-grid" id="leadershipGrid"></div>
+  </section>
+</div>
+
+<!-- ══ PAGE: TEAMS ══ -->
+<div class="page" id="page-teams">
+  <div class="user-view-notice user-only">
+    <span class="uv-icon">👁️</span>
+    <span data-ar="وضع المشاهدة — يمكنك فقط استعراض الأعضاء." data-en="View mode — you can only browse members.">وضع المشاهدة — يمكنك فقط استعراض الأعضاء.</span>
+  </div>
+  <div class="teams-page-head">
+    <div class="teams-page-title" data-ar="👥 الفرق" data-en="👥 Teams">👥 الفرق</div>
+    <div class="teams-page-sub" data-ar="جميع الأعضاء موزعين على فرقهم" data-en="All members distributed across teams">جميع الأعضاء موزعين على فرقهم</div>
+  </div>
+  <div class="teams-grid" id="teamsGrid"></div>
+</div>
+
+<!-- ══ PAGE: TASKS ══ -->
+<div class="page" id="page-tasks">
+  <div class="user-view-notice user-only">
+    <span class="uv-icon">👁️</span>
+    <span data-ar="وضع المشاهدة — لا يمكنك إضافة أو تعديل المهام." data-en="View mode — you cannot add or edit tasks.">وضع المشاهدة — لا يمكنك إضافة أو تعديل المهام.</span>
+  </div>
+  <div class="tasks-page-head">
+    <div class="tasks-page-title" data-ar="✅ قائمة المهام" data-en="✅ Task List">✅ قائمة المهام</div>
+    <div class="tasks-page-sub" data-ar="تتبع مهام الفريق وتوزيعها" data-en="Track and assign team tasks">تتبع مهام الفريق وتوزيعها</div>
+  </div>
+
+  <div class="task-input-row admin-only">
+    <input type="text" id="taskTitleInput" placeholder="📝 اكتب المهمة..." onkeydown="if(event.key==='Enter')addTask()">
+    <select id="taskPriorityInput">
+      <option value="high" data-ar="🔴 عاجل"   data-en="🔴 High">🔴 عاجل</option>
+      <option value="med" selected data-ar="🟡 متوسط" data-en="🟡 Medium">🟡 متوسط</option>
+      <option value="low"  data-ar="🟢 عادي"   data-en="🟢 Low">🟢 عادي</option>
+    </select>
+    <select id="taskAssignInput">
+      <option value="" data-ar="— بدون تعيين —" data-en="— Unassigned —">— بدون تعيين —</option>
+    </select>
+    <button class="task-add-btn" onclick="addTask()" data-ar="➕ إضافة" data-en="➕ Add">➕ إضافة</button>
+  </div>
+
+  <div class="task-filters" id="taskFilters">
+    <button class="task-filter-btn active" onclick="setTaskFilter('all',this)"  data-ar="الكل"       data-en="All">الكل</button>
+    <button class="task-filter-btn"        onclick="setTaskFilter('todo',this)" data-ar="قيد التنفيذ" data-en="Todo">قيد التنفيذ</button>
+    <button class="task-filter-btn"        onclick="setTaskFilter('done',this)" data-ar="منجزة"      data-en="Done">منجزة</button>
+    <button class="task-filter-btn"        onclick="setTaskFilter('high',this)" data-ar="🔴 عاجل"    data-en="🔴 High">🔴 عاجل</button>
+  </div>
+
+  <div class="tasks-cols">
+    <div>
+      <div class="tasks-col-head"><div class="col-dot" style="background:var(--task-high)"></div><span data-ar="عاجل" data-en="High">عاجل</span><span class="tasks-col-count" id="highCount">0</span></div>
+      <div id="taskColHigh"></div>
+    </div>
+    <div>
+      <div class="tasks-col-head"><div class="col-dot" style="background:var(--task-med)"></div><span data-ar="متوسط" data-en="Medium">متوسط</span><span class="tasks-col-count" id="medCount">0</span></div>
+      <div id="taskColMed"></div>
+    </div>
+    <div>
+      <div class="tasks-col-head"><div class="col-dot" style="background:var(--task-low)"></div><span data-ar="عادي" data-en="Low">عادي</span><span class="tasks-col-count" id="lowCount">0</span></div>
+      <div id="taskColLow"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE: NEWS ══ -->
+<div class="page" id="page-news">
+  <div class="news-page-head">
+    <div class="news-page-title" data-ar="📰 الأخبار والإعلانات" data-en="📰 News & Announcements">📰 الأخبار والإعلانات</div>
+    <div class="news-page-sub" data-ar="آخر أخبار وإعلانات الفريق" data-en="Latest team news and announcements">آخر أخبار وإعلانات الفريق</div>
+  </div>
+
+  <!-- Add news form (admin only) -->
+  <div class="news-add-form admin-only" id="newsAddForm">
+    <div class="news-form-inner">
+      <input type="text" id="newsTitle" class="news-form-input" placeholder="📌 عنوان الخبر..." maxlength="120">
+      <textarea id="newsBody" class="news-form-textarea" placeholder="✍️ تفاصيل الخبر أو الإعلان..." rows="3"></textarea>
+      <div class="news-form-row">
+        <select id="newsTag" class="news-form-select">
+          <option value="info">📣 إعلان</option>
+          <option value="success">✅ إنجاز</option>
+          <option value="warn">⚠️ تنبيه</option>
+          <option value="event">🎉 حدث</option>
+        </select>
+        <button class="news-add-btn" onclick="addNews()">➕ <span data-ar="نشر" data-en="Post">نشر</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="news-list" id="newsList"></div>
+</div>
+
+<!-- ══ PAGE: STATS ══ -->
+<div class="page" id="page-stats">
+  <div class="stats-page-head">
+    <div class="stats-page-title" data-ar="📊 الإحصائيات" data-en="📊 Statistics">📊 الإحصائيات</div>
+    <div class="stats-page-sub" data-ar="تحليل بيانات الفريق والنقاط" data-en="Team data & points analysis">تحليل بيانات الفريق والنقاط</div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-card-title" data-ar="📊 توزيع الأعضاء على الفرق" data-en="📊 Members per Team">📊 توزيع الأعضاء</div>
+      <div class="chart-canvas-wrap"><canvas id="chartTeams"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-title" data-ar="🏅 توزيع الرتب" data-en="🏅 Rank Distribution">🏅 توزيع الرتب</div>
+      <div class="chart-canvas-wrap"><canvas id="chartRanks"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-title" data-ar="⭐ نقاط الفرق" data-en="⭐ Team Points">⭐ نقاط الفرق</div>
+      <div class="chart-canvas-wrap"><canvas id="chartPoints"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card-title" data-ar="🥇 لوحة المتصدرين" data-en="🥇 Leaderboard">🥇 لوحة المتصدرين</div>
+    <div class="leaderboard" id="leaderboard"></div>
+  </div>
+</div>
+
+</main>
+
+<!-- ══ MODAL: ADD/EDIT MEMBER ══ -->
+<div class="modal-overlay" id="memberModal" onclick="overlayClick(event,'memberModal')">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">➕</div>
+    <div class="photo-upload-area">
+      <input type="file" accept="image/*" onchange="handlePhotoUpload(event)">
+      <img class="photo-preview-img" id="photoPreviewImg" alt="">
+      <div id="photoPlaceholder">
+        <span class="photo-placeholder-icon">📷</span>
+        <div class="photo-placeholder-txt" data-ar="اضغط لإضافة صورة" data-en="Click to add photo">اضغط لإضافة صورة</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" data-ar="الاسم *" data-en="Name *">الاسم *</label>
+        <input type="text" class="form-input" id="inputName" placeholder="الاسم الكامل">
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-ar="النقاط" data-en="Points">النقاط</label>
+        <input type="number" class="form-input" id="inputPoints" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" id="teamFieldGroup">
+        <label class="form-label" data-ar="الفريق" data-en="Team">الفريق</label>
+        <select class="form-select" id="inputTeam">
+          <option value="">— بدون —</option>
+          <option value="design">🎨 التصميم</option>
+          <option value="color">🖌️ التلوين</option>
+          <option value="draw">✏️ الرسم</option>
+          <option value="write">📝 الكتابة</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-ar="الرتبة *" data-en="Rank *">الرتبة *</label>
+        <select class="form-select" id="inputRank" onchange="handleRankChange()">
+          <option value="member">👤 عضو</option>
+          <option value="deputy">⭐ نائب</option>
+          <option value="leader">👑 قائد</option>
+        </select>
+      </div>
+    </div>
+    <input type="hidden" id="editingId">
+    <input type="hidden" id="currentPhoto">
+    <div class="modal-actions">
+      <button class="btn-submit" id="modalSaveBtn" onclick="saveMember()">✅</button>
+      <button class="btn-cancel" onclick="closeModal('memberModal')" data-ar="إلغاء" data-en="Cancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: POINTS ══ -->
+<div class="modal-overlay" id="pointsModal" onclick="overlayClick(event,'pointsModal')">
+  <div class="modal" style="max-width:350px;text-align:center">
+    <div class="modal-title" style="justify-content:center">⭐ <span data-ar="النقاط" data-en="Points">النقاط</span></div>
+    <div style="color:var(--text-secondary);font-size:.9rem;margin-bottom:4px" id="ptsMemberName"></div>
+    <div class="pts-current" id="ptsDisplay">0</div>
+    <div class="pts-quick">
+      <button class="pts-q-btn add" onclick="adjustPts(50)">+50</button>
+      <button class="pts-q-btn add" onclick="adjustPts(10)">+10</button>
+      <button class="pts-q-btn add" onclick="adjustPts(5)">+5</button>
+      <button class="pts-q-btn add" onclick="adjustPts(1)">+1</button>
+      <button class="pts-q-btn sub" onclick="adjustPts(-1)">-1</button>
+      <button class="pts-q-btn sub" onclick="adjustPts(-5)">-5</button>
+      <button class="pts-q-btn sub" onclick="adjustPts(-10)">-10</button>
+    </div>
+    <div class="form-group" style="margin-top:.5rem">
+      <label class="form-label" data-ar="أو أدخل قيمة مباشرة" data-en="Or enter value directly">أو أدخل قيمة مباشرة</label>
+      <input type="number" class="form-input" id="directPtsInput" placeholder="النقاط" min="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-submit" onclick="savePoints()" data-ar="✅ حفظ" data-en="✅ Save">✅ حفظ</button>
+      <button class="btn-cancel" onclick="closeModal('pointsModal')" data-ar="إلغاء" data-en="Cancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ CONFIRM ══ -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title" id="confirmTitle">هل أنت متأكد؟</div>
+    <div class="confirm-sub" id="confirmSub">لا يمكن التراجع</div>
+    <div class="confirm-actions">
+      <button class="btn-danger" id="confirmOkBtn">تأكيد الحذف</button>
+      <button class="btn-cancel" onclick="closeConfirm()" data-ar="إلغاء" data-en="Cancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="save-indicator" id="saveIndicator">💾 <span data-ar="تم الحفظ" data-en="Saved">تم الحفظ</span></div>
+
+<!-- ══ MOBILE BOTTOM NAV ══ -->
+<div class="mobile-bottom-nav" id="mobileBottomNav" style="display:none">
+  <button class="mobile-nav-item active" onclick="showPage('home',this)" data-page="home">
+    <span class="mn-icon">🏠</span><span class="mn-label" data-ar="الرئيسية" data-en="Home">الرئيسية</span>
+  </button>
+  <button class="mobile-nav-item" onclick="showPage('teams',this)" data-page="teams">
+    <span class="mn-icon">👥</span><span class="mn-label" data-ar="الفرق" data-en="Teams">الفرق</span>
+  </button>
+  <button class="mobile-nav-item" onclick="showPage('tasks',this)" data-page="tasks">
+    <span class="mn-icon">✅</span><span class="mn-label" data-ar="المهام" data-en="Tasks">المهام</span>
+  </button>
+  <button class="mobile-nav-item" onclick="showPage('stats',this)" data-page="stats">
+    <span class="mn-icon">📊</span><span class="mn-label" data-ar="إحصاء" data-en="Stats">إحصاء</span>
+  </button>
+  <button class="mobile-nav-item" onclick="showPage('news',this)" data-page="news">
+    <span class="mn-icon">📰</span><span class="mn-label" data-ar="أخبار" data-en="News">أخبار</span>
+  </button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   CONFIG
+═══════════════════════════════════════ */
+const TEAMS_CONFIG = {
+  design:{ label:'فريق التصميم', labelEn:'Design Team',  icon:'🎨', cls:'team-design', color:'#a78bfa' },
+  color: { label:'فريق التلوين', labelEn:'Color Team',   icon:'🖌️', cls:'team-color',  color:'#34d399' },
+  draw:  { label:'فريق الرسم',   labelEn:'Drawing Team', icon:'✏️', cls:'team-draw',   color:'#f87171' },
+  write: { label:'فريق الكتابة', labelEn:'Writing Team', icon:'📝', cls:'team-write',  color:'#fbbf24' },
+};
+const STORAGE_KEY   = 'teamManager_v5';
+const ADMIN_KEY     = 'teamManager_session';
+const ADMIN_PASS    = 'kaXwPa4WJmZ%_'; // Secure password
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let members=[], storeItems=[], tasks=[], newsItems=[];
+let nextId=1, nextStoreId=1, nextTaskId=1, nextNewsId=1;
+let currentPtsId=null, confirmCallback=null, chartInstances={};
+let currentLang='ar', isLightMode=false, buyingItemId=null, taskFilter='all';
+let currentRole = null; // 'admin' | 'user'
+let loginTabMode = 'admin';
+
+/* ═══════════════════════════════════════
+   LOGIN / SESSION
+═══════════════════════════════════════ */
+function switchLoginTab(tab) {
+  loginTabMode = tab;
+  document.getElementById('adminTabBtn').classList.toggle('active', tab==='admin');
+  document.getElementById('userTabBtn').classList.toggle('active', tab==='user');
+  document.getElementById('loginAdminForm').style.display = tab==='admin' ? '' : 'none';
+  document.getElementById('loginUserForm').style.display  = tab==='user'  ? '' : 'none';
+  document.getElementById('loginHint').style.display = 'none'; // always hidden - password is secret
+  document.getElementById('loginError').textContent = '';
+}
+
+function doLogin() {
+  const ar = currentLang === 'ar';
+  if (loginTabMode === 'admin') {
+    const pass = document.getElementById('adminPassInput').value;
+    if (pass !== ADMIN_PASS) {
+      document.getElementById('loginError').textContent = ar ? '❌ كلمة المرور غير صحيحة' : '❌ Incorrect password';
+      document.getElementById('adminPassInput').value = '';
+      return;
+    }
+    currentRole = 'admin';
+  } else {
+    currentRole = 'user';
+  }
+  sessionStorage.setItem(ADMIN_KEY, currentRole);
+  enterApp();
+}
+
+function enterApp() {
+  const ls = document.getElementById('loginScreen');
+  ls.style.animation = 'welcomeFadeOut .4s ease forwards';
+  setTimeout(() => {
+    ls.style.display = 'none';
+    ls.style.animation = '';
+    document.getElementById('mainNav').style.display = 'flex';
+    const mc = document.getElementById('mainContent');
+    mc.style.display = 'block';
+    mc.style.animation = 'fadeUp .5s ease both';
+    // Show mobile bottom nav
+    document.getElementById('mobileBottomNav').style.display = 'flex';
+    applyRole();
+    loadData();
+    renderAll();
+    applyLang();
+  }, 380);
+}
+
+function doLogout() {
+  sessionStorage.removeItem(ADMIN_KEY);
+  currentRole = null;
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('mainNav').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'none';
+  document.getElementById('mobileBottomNav').style.display = 'none';
+  document.getElementById('adminPassInput').value = '';
+  document.getElementById('loginError').textContent = '';
+  switchLoginTab('admin');
+}
+
+function applyRole() {
+  const isAdmin = currentRole === 'admin';
+  document.body.classList.toggle('user-mode', !isAdmin);
+  const badge = document.getElementById('navRoleBadge');
+  const ar = currentLang === 'ar';
+  if (isAdmin) {
+    badge.textContent = ar ? '👑 أدمن' : '👑 Admin';
+    badge.className = 'nav-role-badge admin';
+  } else {
+    badge.textContent = ar ? '👤 مشاهد' : '👤 Viewer';
+    badge.className = 'nav-role-badge user';
+  }
+  // Show/hide editable profile elements
+  const editableInAdmin = ['profileNameDisplayAdmin','siteNameDisplayAdmin','logoUploadAdmin'];
+  const userOnly = ['profileNameDisplayUser','siteNameDisplayUser','logoViewUser'];
+  editableInAdmin.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = isAdmin ? '' : 'none';
+  });
+  userOnly.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = isAdmin ? 'none' : '';
+  });
+  // Profile banner click
+  const bw = document.getElementById('profileBannerWrap');
+  if (bw) {
+    if (isAdmin) bw.onclick = () => document.getElementById('profilePhotoInput').click();
+    else bw.onclick = null;
+  }
+  const bannerDiv = document.getElementById('profileBannerDiv');
+  if (bannerDiv) bannerDiv.classList.toggle('editable', isAdmin);
+  const bannerOverlay = document.getElementById('bannerOverlay');
+  if (bannerOverlay) bannerOverlay.classList.toggle('show', isAdmin);
+}
+
+/* Check session on page load */
+function checkSession() {
+  const saved = sessionStorage.getItem(ADMIN_KEY);
+  if (saved === 'admin' || saved === 'user') {
+    currentRole = saved;
+    enterApp();
+  } else {
+    // Apply lang from localStorage before showing login
+    try {
+      const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (d && d.currentLang) currentLang = d.currentLang;
+      if (d && d.isLightMode) {
+        isLightMode = true;
+        document.body.classList.add('light-mode');
+        document.getElementById('themeBtn').textContent = '☀️';
+      }
+    } catch(e) {}
+    applyLang();
+  }
+}
+
+/* ═══════════════════════════════════════
+   STORAGE
+═══════════════════════════════════════ */
+function saveData() {
+  const profile = {
+    name:     document.getElementById('profileNameDisplayAdmin').textContent,
+    siteName: document.getElementById('siteNameDisplayAdmin').textContent,
+    photo:    document.getElementById('profileBannerImg').src || '',
+    logo:     document.getElementById('siteLogoImg').src || '',
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({members,nextId,storeItems:[],nextStoreId:1,tasks,nextTaskId,newsItems,nextNewsId,profile,currentLang,isLightMode}));
+  flashSave();
+}
+
+function loadData() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (d && d.members) {
+      members = d.members; nextId = d.nextId || members.length+1;
+      storeItems = d.storeItems || []; nextStoreId = d.nextStoreId || storeItems.length+1;
+      tasks = d.tasks || []; nextTaskId = d.nextTaskId || tasks.length+1;
+      newsItems = d.newsItems || []; nextNewsId = d.nextNewsId || newsItems.length+1;
+      currentLang = d.currentLang || 'ar';
+      isLightMode = d.isLightMode || false;
+      if (d.profile) {
+        const n = d.profile.name || 'فريق العمل';
+        document.getElementById('profileNameDisplayAdmin').textContent = n;
+        document.getElementById('profileNameDisplayUser').textContent  = n;
+        const sn = d.profile.siteName || 'فريق العمل';
+        document.getElementById('siteNameDisplayAdmin').textContent = sn;
+        document.getElementById('siteNameDisplayUser').textContent  = sn;
+        document.getElementById('navLogoText').textContent = sn;
+        if (d.profile.photo && d.profile.photo.startsWith('data:')) {
+          const img = document.getElementById('profileBannerImg');
+          img.src = d.profile.photo; img.classList.add('show');
+          const div = document.getElementById('profileBannerDiv');
+          div.textContent = ''; div.appendChild(img);
+        }
+        if (d.profile.logo && d.profile.logo.startsWith('data:')) {
+          ['siteLogoImg','siteLogoImgUser'].forEach(id => {
+            const li = document.getElementById(id);
+            if (li) { li.src = d.profile.logo; li.classList.add('has-img'); }
+          });
+          ['siteLogoPlaceholder','siteLogoPlaceholderUser'].forEach(id => {
+            const el = document.getElementById(id); if (el) el.style.display='none';
+          });
+          const ni = document.getElementById('navLogoImg'); ni.src = d.profile.logo; ni.classList.add('has-img');
+        }
+      }
+      if (isLightMode) { document.body.classList.add('light-mode'); document.getElementById('themeBtn').textContent='☀️'; }
+      if (currentLang === 'en') {
+        document.documentElement.setAttribute('lang','en');
+        document.documentElement.setAttribute('dir','ltr');
+        document.getElementById('langBtn').textContent='AR';
+      }
+      return;
+    }
+  } catch(e) {}
+  // Default demo data
+  members = [
+    {id:1,name:'أحمد المدير', rank:'leader',team:'',      points:320,photo:''},
+    {id:2,name:'محمد القائد', rank:'leader',team:'',      points:280,photo:''},
+    {id:3,name:'سارة النائبة',rank:'deputy',team:'',      points:210,photo:''},
+    {id:4,name:'علي المصمم',  rank:'member',team:'design',points:150,photo:''},
+    {id:5,name:'لينا المصممة',rank:'member',team:'design',points:130,photo:''},
+    {id:6,name:'يوسف الملون', rank:'member',team:'color', points:95, photo:''},
+    {id:7,name:'ريم الراسمة', rank:'member',team:'draw',  points:110,photo:''},
+    {id:8,name:'خالد الكاتب', rank:'member',team:'write', points:140,photo:''},
+  ];
+  nextId = 9;
+  tasks = [
+    {id:1,title:'تصميم الشعار الجديد',priority:'high',assignId:4,done:false},
+    {id:2,title:'كتابة محتوى الصفحة الرئيسية',priority:'med',assignId:8,done:false},
+    {id:3,title:'رسم مسودة الملصق',priority:'low',assignId:7,done:true},
+  ];
+  nextTaskId = 4;
+}
+
+/* ═══════════════════════════════════════
+   LANGUAGE
+═══════════════════════════════════════ */
+function toggleLang() {
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  if (currentLang === 'en') {
+    document.documentElement.setAttribute('lang','en');
+    document.documentElement.setAttribute('dir','ltr');
+    document.getElementById('langBtn').textContent='AR';
+  } else {
+    document.documentElement.setAttribute('lang','ar');
+    document.documentElement.setAttribute('dir','rtl');
+    document.getElementById('langBtn').textContent='EN';
+  }
+  applyLang(); renderAll();
+  if (currentRole) saveData();
+}
+
+function applyLang() {
+  const ar = currentLang === 'ar';
+  document.querySelectorAll('[data-ar]').forEach(el => {
+    const key = ar ? 'ar' : 'en';
+    if (el.dataset[key]) el.textContent = el.dataset[key];
+  });
+  // Update role badge text
+  if (currentRole) {
+    const badge = document.getElementById('navRoleBadge');
+    if (currentRole === 'admin') badge.textContent = ar ? '👑 أدمن' : '👑 Admin';
+    else badge.textContent = ar ? '👤 مشاهد' : '👤 Viewer';
+  }
+}
+
+/* ═══════════════════════════════════════
+   THEME
+═══════════════════════════════════════ */
+function toggleTheme() {
+  isLightMode = !isLightMode;
+  document.body.classList.toggle('light-mode', isLightMode);
+  document.getElementById('themeBtn').textContent = isLightMode ? '☀️' : '🌙';
+  if (currentRole) saveData();
+}
+
+/* ═══════════════════════════════════════
+   PROFILE (ADMIN ONLY)
+═══════════════════════════════════════ */
+function handleProfilePhoto(e) {
+  if (currentRole !== 'admin') return;
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = document.getElementById('profileBannerImg');
+    img.src = ev.target.result; img.classList.add('show');
+    const div = document.getElementById('profileBannerDiv');
+    div.innerHTML = ''; div.appendChild(img);
+    saveData();
+  };
+  reader.readAsDataURL(file);
+}
+function handleLogoUpload(e) {
+  if (currentRole !== 'admin') return;
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const src = ev.target.result;
+    ['siteLogoImg','siteLogoImgUser'].forEach(id => {
+      const li = document.getElementById(id); if (li) { li.src = src; li.classList.add('has-img'); }
+    });
+    ['siteLogoPlaceholder','siteLogoPlaceholderUser'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.style.display='none';
+    });
+    const ni = document.getElementById('navLogoImg'); ni.src = src; ni.classList.add('has-img');
+    saveData();
+  };
+  reader.readAsDataURL(file);
+}
+function editProfileName() {
+  if (currentRole !== 'admin') return;
+  const cur = document.getElementById('profileNameDisplayAdmin').textContent;
+  const val = prompt(currentLang==='ar'?'اسم الفريق:':'Team Name:', cur);
+  if (val && val.trim()) {
+    const n = val.trim();
+    document.getElementById('profileNameDisplayAdmin').textContent = n;
+    document.getElementById('profileNameDisplayUser').textContent  = n;
+    saveData();
+  }
+}
+function editSiteName() {
+  if (currentRole !== 'admin') return;
+  const cur = document.getElementById('siteNameDisplayAdmin').textContent;
+  const val = prompt(currentLang==='ar'?'اسم الموقع:':'Site Name:', cur);
+  if (val && val.trim()) {
+    const n = val.trim();
+    document.getElementById('siteNameDisplayAdmin').textContent = n;
+    document.getElementById('siteNameDisplayUser').textContent  = n;
+    document.getElementById('navLogoText').textContent = n;
+    saveData();
+  }
+}
+
+/* ═══════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════ */
+function getInitials(n) {
+  const p = n.trim().split(' ');
+  return p.length >= 2 ? p[0][0] + p[1][0] : p[0].slice(0,2);
+}
+
+/* ═══════════════════════════════════════
+   RENDER ALL
+═══════════════════════════════════════ */
+function renderAll() {
+  renderHeroStats(); renderStats(); renderLeadership(); renderTeams();
+  renderTasks(); renderNews();
+  if (document.getElementById('page-stats').classList.contains('active')) renderStatsPage();
+  updateTaskAssignSelect();
+  if (currentRole) saveData();
+}
+
+function renderHeroStats() {
+  document.getElementById('heroTotalMembers').textContent = members.length;
+  document.getElementById('heroTotalPts').textContent = members.reduce((s,m)=>s+m.points,0).toLocaleString();
+  document.getElementById('heroLeadersCount').textContent = members.filter(m=>m.rank==='leader'||m.rank==='deputy').length;
+  document.getElementById('heroTasksDone').textContent = tasks.filter(t=>t.done).length;
+}
+
+function renderStats() {
+  const ar = currentLang === 'ar';
+  const total = members.length;
+  const leaders = members.filter(m=>m.rank==='leader').length;
+  const deps = members.filter(m=>m.rank==='deputy').length;
+  const pts = members.reduce((s,m)=>s+m.points,0);
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-pill">👥 ${ar?'الكل':'Total'} <strong>${total}</strong></div>
+    <div class="stat-pill">👑 ${ar?'القادة':'Leaders'} <strong>${leaders}</strong></div>
+    <div class="stat-pill">⭐ ${ar?'النواب':'Deputies'} <strong>${deps}</strong></div>
+    <div class="stat-pill">🧑 ${ar?'الأعضاء':'Members'} <strong>${members.filter(m=>m.rank==='member').length}</strong></div>
+    <div class="stat-pill">🏅 ${ar?'النقاط':'Points'} <strong>${pts.toLocaleString()}</strong></div>
+    <div class="stat-pill">✅ ${ar?'مهام منجزة':'Done Tasks'} <strong>${tasks.filter(t=>t.done).length}/${tasks.length}</strong></div>
+  `;
+}
+
+function renderLeadership() {
+  const all = members.filter(m=>m.rank==='leader').concat(members.filter(m=>m.rank==='deputy'));
+  const grid = document.getElementById('leadershipGrid');
+  const ar = currentLang === 'ar';
+  const isAdmin = currentRole === 'admin';
+  if (!all.length) {
+    grid.innerHTML = `<p style="color:var(--text-secondary);font-size:.9rem">${ar?'لا يوجد قادة بعد':'No leaders yet'}</p>`;
+    return;
+  }
+  grid.innerHTML = all.map(m => {
+    const isLeader = m.rank === 'leader';
+    const ava = m.photo ? `<img src="${m.photo}" alt="">` : getInitials(m.name);
+    const adminBtns = isAdmin ? `<div class="card-actions">
+      <button class="action-btn edt" onclick="openEditModal(${m.id})">✏️</button>
+      <button class="action-btn pts" onclick="openPtsModal(${m.id})">⭐</button>
+      <button class="action-btn del" onclick="confirmDelete(${m.id})">✕</button>
+    </div>` : '';
+    return `<div class="leader-card ${isLeader?'':'deputy'}">
+      ${adminBtns}
+      <span class="leader-crown">${isLeader?'👑':'⭐'}</span>
+      <div class="leader-avatar">${ava}</div>
+      <div class="leader-name">${m.name}</div>
+      <div class="leader-rank">${isLeader?(ar?'قائد':'Leader'):(ar?'نائب':'Deputy')}</div>
+      <div class="leader-pts-display">🏅 <strong>${m.points}</strong> ${ar?'نقطة':'pts'}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTeams() {
+  const ar = currentLang === 'ar';
+  const isAdmin = currentRole === 'admin';
+  document.getElementById('teamsGrid').innerHTML = Object.entries(TEAMS_CONFIG).map(([key,cfg]) => {
+    const list = members.filter(m=>m.team===key);
+    const label = ar ? cfg.label : cfg.labelEn;
+    const rows = list.length ? list.map((m,i) => {
+      const ava = m.photo ? `<img src="${m.photo}" alt="">` : getInitials(m.name);
+      const adminBtns = isAdmin ? `<div class="member-card-actions">
+        <button class="action-btn edt" onclick="openEditModal(${m.id})">✏️</button>
+        <button class="action-btn pts" onclick="openPtsModal(${m.id})">⭐</button>
+        <button class="action-btn del" onclick="confirmDelete(${m.id})">✕</button>
+      </div>` : '';
+      return `<div class="member-card" style="animation-delay:${i*0.05}s">
+        <div class="member-avatar">${ava}</div>
+        <div class="member-info"><div class="member-name">${m.name}</div><div class="member-rank-lbl">${ar?'عضو':'Member'}</div></div>
+        <div class="member-pts-badge">${m.points} ⭐</div>
+        ${adminBtns}
+      </div>`;
+    }).join('') : `<div class="team-empty">${ar?'لا يوجد أعضاء':'No members'}</div>`;
+    return `<div class="team-box ${cfg.cls}">
+      <div class="team-header">
+        <div class="team-icon">${cfg.icon}</div>
+        <div class="team-name">${label}</div>
+        <div class="team-count">${list.length}</div>
+      </div>
+      <div class="team-members">${rows}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════
+   TASKS
+═══════════════════════════════════════ */
+function updateTaskAssignSelect() {
+  const sel = document.getElementById('taskAssignInput');
+  if (!sel) return;
+  const cur = sel.value;
+  const ar = currentLang === 'ar';
+  sel.innerHTML = `<option value="">${ar?'— بدون تعيين —':'— Unassigned —'}</option>`
+    + members.map(m=>`<option value="${m.id}" ${m.id==cur?'selected':''}>${m.name}</option>`).join('');
+}
+
+function addTask() {
+  if (currentRole !== 'admin') return;
+  const title = document.getElementById('taskTitleInput').value.trim();
+  if (!title) return;
+  const priority = document.getElementById('taskPriorityInput').value;
+  const assignId = parseInt(document.getElementById('taskAssignInput').value) || null;
+  tasks.push({id:nextTaskId++,title,priority,assignId,done:false,date:new Date().toLocaleDateString(currentLang==='ar'?'ar-SA':'en-GB')});
+  document.getElementById('taskTitleInput').value='';
+  renderAll();
+  showToast(currentLang==='ar'?'✅ تمت إضافة المهمة':'✅ Task added');
+}
+
+function setTaskFilter(f, btn) {
+  taskFilter = f;
+  document.querySelectorAll('.task-filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+function renderTasks() {
+  const ar = currentLang === 'ar';
+  const isAdmin = currentRole === 'admin';
+  let filtered = tasks;
+  if (taskFilter === 'todo') filtered = tasks.filter(t=>!t.done);
+  if (taskFilter === 'done') filtered = tasks.filter(t=>t.done);
+  if (taskFilter === 'high') filtered = tasks.filter(t=>t.priority==='high');
+
+  const byPriority = p => filtered.filter(t=>t.priority===p);
+  const prioMap = {high:byPriority('high'),med:byPriority('med'),low:byPriority('low')};
+
+  document.getElementById('highCount').textContent = prioMap.high.length;
+  document.getElementById('medCount').textContent  = prioMap.med.length;
+  document.getElementById('lowCount').textContent  = prioMap.low.length;
+
+  const priorityLabel = {high:ar?'عاجل':'High',med:ar?'متوسط':'Medium',low:ar?'عادي':'Low'};
+  const badgeCls = {high:'high-badge',med:'med-badge',low:'low-badge'};
+
+  function renderCol(list) {
+    if (!list.length) return `<div class="tasks-empty">${ar?'لا توجد مهام':'No tasks'}</div>`;
+    return list.map((t,i) => {
+      const assignee = t.assignId ? members.find(m=>m.id===t.assignId) : null;
+      const adminBtns = isAdmin ? `<div class="task-card-actions">
+        ${t.done
+          ? `<button class="task-action-btn task-done-undo-btn" onclick="toggleTask(${t.id})">${ar?'↩ إلغاء':'↩ Undo'}</button>`
+          : `<button class="task-action-btn task-done-btn" onclick="toggleTask(${t.id})">${ar?'✅ إنجاز':'✅ Done'}</button>`
+        }
+        <button class="task-action-btn task-del-btn" onclick="deleteTask(${t.id})">${ar?'🗑️ حذف':'🗑️ Del'}</button>
+      </div>` : `<div class="task-card-actions"><span style="font-size:.72rem;color:var(--text-secondary);opacity:.6">${t.done?(ar?'✅ منجزة':'✅ Done'):(ar?'⏳ قيد التنفيذ':'⏳ Pending')}</span></div>`;
+      return `<div class="task-card ${t.priority} ${t.done?'done':''}" style="animation-delay:${i*0.06}s">
+        <div class="task-title">${t.title}</div>
+        <div class="task-meta">
+          <span class="task-priority-badge ${badgeCls[t.priority]}">${priorityLabel[t.priority]}</span>
+          ${assignee?`<span class="task-assignee">👤 ${assignee.name}</span>`:''}
+          ${t.date?`<span class="task-date">📅 ${t.date}</span>`:''}
+        </div>
+        ${adminBtns}
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('taskColHigh').innerHTML = renderCol(prioMap.high);
+  document.getElementById('taskColMed').innerHTML  = renderCol(prioMap.med);
+  document.getElementById('taskColLow').innerHTML  = renderCol(prioMap.low);
+}
+
+function toggleTask(id) {
+  if (currentRole !== 'admin') return;
+  const t = tasks.find(x=>x.id===id); if (!t) return;
+  t.done = !t.done;
+  renderAll();
+  const msg = t.done
+    ? (currentLang==='ar'?'✅ تم الإنجاز':'✅ Done!')
+    : (currentLang==='ar'?'↩ تم إلغاء الإنجاز':'↩ Undone');
+  showToast(msg);
+}
+function deleteTask(id) {
+  if (currentRole !== 'admin') return;
+  const t = tasks.find(x=>x.id===id); if (!t) return;
+  const ar = currentLang === 'ar';
+  document.getElementById('confirmTitle').textContent = `${ar?'حذف المهمة':'Delete Task'}: "${t.title}"`;
+  document.getElementById('confirmSub').textContent = ar?'سيتم حذف المهمة نهائياً':'This cannot be undone';
+  confirmCallback = ()=>{ tasks=tasks.filter(x=>x.id!==id); renderAll(); showToast(ar?'🗑️ تم حذف المهمة':'🗑️ Task deleted'); };
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+
+/* ═══════════════════════════════════════
+   NEWS
+═══════════════════════════════════════ */
+const NEWS_TAG_LABELS = {
+  info:    { ar:'📣 إعلان',  en:'📣 Announce' },
+  success: { ar:'✅ إنجاز',  en:'✅ Achievement' },
+  warn:    { ar:'⚠️ تنبيه', en:'⚠️ Alert' },
+  event:   { ar:'🎉 حدث',   en:'🎉 Event' },
+};
+
+function addNews() {
+  if (currentRole !== 'admin') return;
+  const title = document.getElementById('newsTitle').value.trim();
+  const body  = document.getElementById('newsBody').value.trim();
+  const tag   = document.getElementById('newsTag').value;
+  const ar    = currentLang === 'ar';
+  if (!title) {
+    document.getElementById('newsTitle').style.borderColor='#ff4444';
+    setTimeout(()=>document.getElementById('newsTitle').style.borderColor='',1500);
+    return;
+  }
+  const now = new Date();
+  const date = now.toLocaleDateString(ar?'ar-SA':'en-GB') + ' — ' + now.toLocaleTimeString(ar?'ar-SA':'en-GB',{hour:'2-digit',minute:'2-digit'});
+  newsItems.unshift({id:nextNewsId++,title,body,tag,date});
+  document.getElementById('newsTitle').value='';
+  document.getElementById('newsBody').value='';
+  renderNews();
+  saveData();
+  showToast(ar?'📰 تم نشر الخبر':'📰 News published');
+  // Show badge on news nav
+  document.querySelector('.news-nav-btn')?.classList.add('has-news');
+}
+
+function deleteNews(id) {
+  if (currentRole !== 'admin') return;
+  const n = newsItems.find(x=>x.id===id); if (!n) return;
+  const ar = currentLang === 'ar';
+  const el = document.getElementById('news-'+id);
+  if (el) {
+    el.style.animation='newsCardOut .35s ease forwards';
+    el.style.overflow='hidden';
+    setTimeout(()=>{ newsItems=newsItems.filter(x=>x.id!==id); renderNews(); saveData(); },350);
+  }
+  showToast(ar?'🗑️ تم حذف الخبر':'🗑️ News deleted',true);
+}
+
+function renderNews() {
+  const ar      = currentLang === 'ar';
+  const isAdmin = currentRole === 'admin';
+  const list    = document.getElementById('newsList');
+  if (!newsItems.length) {
+    list.innerHTML = `<div class="news-empty">
+      <span class="news-empty-icon">📰</span>
+      <div style="font-size:.95rem;font-weight:700;margin-bottom:5px">${ar?'لا توجد أخبار بعد':'No news yet'}</div>
+      <div style="font-size:.82rem">${isAdmin?(ar?'أضف أول خبر أو إعلان':'Add the first news post'):(ar?'لا توجد أخبار حالياً':'No news posted yet')}</div>
+    </div>`;
+    return;
+  }
+  list.innerHTML = newsItems.map((n,i) => {
+    const tagLabel = NEWS_TAG_LABELS[n.tag]?.[ar?'ar':'en'] || n.tag;
+    const delBtn = isAdmin ? `<button class="news-del-btn" onclick="deleteNews(${n.id})" title="${ar?'حذف':'Delete'}">✕</button>` : '';
+    return `<div class="news-card tag-${n.tag}" id="news-${n.id}" style="animation-delay:${i*0.07}s">
+      <div class="news-card-header">
+        <span class="news-tag-badge">${tagLabel}</span>
+        <div class="news-title">${n.title}</div>
+      </div>
+      ${n.body?`<div class="news-body">${n.body}</div>`:''}
+      <div class="news-footer">
+        <span class="news-date">🕐 ${n.date}</span>
+        ${delBtn}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+/* ═══════════════════════════════════════
+   STATS PAGE
+═══════════════════════════════════════ */
+function renderStatsPage() {
+  const ar = currentLang === 'ar';
+  const sorted = [...members].sort((a,b)=>b.points-a.points).slice(0,10);
+  const maxPts = sorted[0]?.points || 1;
+  document.getElementById('leaderboard').innerHTML = sorted.map((m,i) => {
+    const rCls  = i===0?'r1':i===1?'r2':i===2?'r3':'';
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}`;
+    const cfg   = TEAMS_CONFIG[m.team];
+    const ava   = m.photo ? `<img src="${m.photo}">` : getInitials(m.name);
+    const label = cfg ? (ar?cfg.label:cfg.labelEn) : (ar?'قيادة':'Leadership');
+    return `<div class="lb-item">
+      <div class="lb-rank ${rCls}">${medal}</div>
+      <div class="lb-ava ${cfg?cfg.cls:''}">${ava}</div>
+      <div class="lb-info">
+        <div class="lb-name">${m.name}</div>
+        <div class="lb-team">${label} · ${m.rank==='leader'?(ar?'قائد':'Leader'):m.rank==='deputy'?(ar?'نائب':'Deputy'):(ar?'عضو':'Member')}</div>
+      </div>
+      <div class="lb-bar-wrap">
+        <div class="lb-bar-bg"><div class="lb-bar" style="width:${Math.round(m.points/maxPts*100)}%"></div></div>
+        <div class="lb-pts">${m.points} ⭐</div>
+      </div>
+    </div>`;
+  }).join('') || `<p style="color:var(--text-secondary);text-align:center;padding:1rem">${ar?'لا يوجد أعضاء':'No members'}</p>`;
+
+  const tKeys   = Object.keys(TEAMS_CONFIG);
+  const tLabels = Object.values(TEAMS_CONFIG).map(t=>ar?t.label:t.labelEn);
+  const tColors = Object.values(TEAMS_CONFIG).map(t=>t.color);
+  const tCounts = tKeys.map(k=>members.filter(m=>m.team===k).length);
+  const tPts    = tKeys.map(k=>members.filter(m=>m.team===k).reduce((s,m)=>s+m.points,0));
+  const rLabels = ar?['قائد','نائب','عضو']:['Leader','Deputy','Member'];
+  const rCounts = ['leader','deputy','member'].map(r=>members.filter(m=>m.rank===r).length);
+
+  function mkChart(id, type, labels, data, colors) {
+    if (chartInstances[id]) chartInstances[id].destroy();
+    const ctx = document.getElementById(id)?.getContext('2d'); if (!ctx) return;
+    const tickColor = isLightMode ? '#5a6a82' : '#8090a8';
+    chartInstances[id] = new Chart(ctx, {
+      type, data:{labels,datasets:[{data,backgroundColor:colors,borderColor:colors,borderWidth:type==='bar'?0:2}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:tickColor,font:{family:'Cairo',size:11},boxWidth:12}}},
+        scales:type==='bar'?{x:{ticks:{color:tickColor,font:{family:'Cairo'}},grid:{color:'#1e284025'}},y:{ticks:{color:tickColor,font:{family:'Cairo'}},grid:{color:'#1e284025'}}}:undefined
+      }
+    });
+  }
+  mkChart('chartTeams','doughnut',tLabels,tCounts,tColors);
+  mkChart('chartRanks','doughnut',rLabels,rCounts,['#f0c040','#b0b8c8','#00c9ff']);
+  mkChart('chartPoints','bar',tLabels,tPts,tColors.map(c=>c+'bb'));
+}
+
+/* ═══════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════ */
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  // Sync mobile bottom nav
+  document.querySelectorAll('.mobile-nav-item').forEach(b=>b.classList.remove('active'));
+  const mobileBtn = document.querySelector(`.mobile-nav-item[data-page="${name}"]`);
+  if (mobileBtn) mobileBtn.classList.add('active');
+  if (name === 'stats') setTimeout(renderStatsPage, 60);
+  if (name === 'tasks') updateTaskAssignSelect();
+  if (name === 'news') {
+    renderNews();
+    document.querySelector('.news-nav-btn')?.classList.remove('has-news');
+  }
+}
+
+/* ═══════════════════════════════════════
+   ADD/EDIT MEMBER (ADMIN ONLY)
+═══════════════════════════════════════ */
+function openAddModal() {
+  if (currentRole !== 'admin') return;
+  const ar = currentLang === 'ar';
+  document.getElementById('editingId').value = '';
+  document.getElementById('modalTitle').innerHTML = `➕ <span>${ar?'إضافة عضو جديد':'Add New Member'}</span>`;
+  document.getElementById('modalSaveBtn').textContent = ar?'✅ إضافة':'✅ Add';
+  document.getElementById('inputName').value = '';
+  document.getElementById('inputPoints').value = '0';
+  document.getElementById('inputTeam').value = '';
+  document.getElementById('inputRank').value = 'member';
+  document.getElementById('currentPhoto').value = '';
+  document.getElementById('photoPreviewImg').style.display = 'none';
+  document.getElementById('photoPlaceholder').style.display = 'block';
+  handleRankChange(); openModal('memberModal');
+  setTimeout(()=>document.getElementById('inputName').focus(), 200);
+}
+function openEditModal(id) {
+  if (currentRole !== 'admin') return;
+  const m = members.find(x=>x.id===id); if (!m) return;
+  const ar = currentLang === 'ar';
+  document.getElementById('editingId').value = id;
+  document.getElementById('modalTitle').innerHTML = `✏️ <span>${ar?'تعديل بيانات العضو':'Edit Member'}</span>`;
+  document.getElementById('modalSaveBtn').textContent = ar?'✅ حفظ':'✅ Save';
+  document.getElementById('inputName').value = m.name;
+  document.getElementById('inputPoints').value = m.points;
+  document.getElementById('inputTeam').value = m.team;
+  document.getElementById('inputRank').value = m.rank;
+  document.getElementById('currentPhoto').value = m.photo;
+  if (m.photo) {
+    document.getElementById('photoPreviewImg').src = m.photo;
+    document.getElementById('photoPreviewImg').style.display = 'block';
+    document.getElementById('photoPlaceholder').style.display = 'none';
+  } else {
+    document.getElementById('photoPreviewImg').style.display = 'none';
+    document.getElementById('photoPlaceholder').style.display = 'block';
+  }
+  handleRankChange(); openModal('memberModal');
+}
+function handleRankChange() {
+  const rank = document.getElementById('inputRank').value;
+  const fg   = document.getElementById('teamFieldGroup');
+  fg.style.opacity = rank !== 'member' ? '.4' : '1';
+  fg.style.pointerEvents = rank !== 'member' ? 'none' : '';
+  if (rank !== 'member') document.getElementById('inputTeam').value = '';
+}
+function handlePhotoUpload(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('currentPhoto').value = ev.target.result;
+    document.getElementById('photoPreviewImg').src = ev.target.result;
+    document.getElementById('photoPreviewImg').style.display = 'block';
+    document.getElementById('photoPlaceholder').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+function saveMember() {
+  if (currentRole !== 'admin') return;
+  const name   = document.getElementById('inputName').value.trim();
+  const team   = document.getElementById('inputTeam').value;
+  const rank   = document.getElementById('inputRank').value;
+  const points = parseInt(document.getElementById('inputPoints').value) || 0;
+  const photo  = document.getElementById('currentPhoto').value;
+  const editId = parseInt(document.getElementById('editingId').value);
+  const ar     = currentLang === 'ar';
+  if (!name) {
+    document.getElementById('inputName').style.borderColor = '#ff4444';
+    setTimeout(()=>document.getElementById('inputName').style.borderColor='', 1500);
+    return;
+  }
+  if (editId) {
+    const m = members.find(x=>x.id===editId);
+    if (m) { m.name=name; m.team=rank!=='member'?'':team; m.rank=rank; m.points=points; m.photo=photo; }
+    showToast(ar?'✅ تم تعديل بيانات العضو':'✅ Member updated');
+  } else {
+    members.push({id:nextId++,name,rank,team:rank!=='member'?'':team,points,photo});
+    showToast(`✅ ${ar?'تمت إضافة':'Added'} "${name}"`);
+  }
+  closeModal('memberModal'); renderAll();
+}
+
+/* ═══════════════════════════════════════
+   POINTS (ADMIN ONLY)
+═══════════════════════════════════════ */
+function openPtsModal(id) {
+  if (currentRole !== 'admin') return;
+  const m = members.find(x=>x.id===id); if (!m) return;
+  currentPtsId = id;
+  document.getElementById('ptsMemberName').textContent = m.name;
+  document.getElementById('ptsDisplay').textContent    = m.points;
+  document.getElementById('directPtsInput').value = '';
+  openModal('pointsModal');
+}
+function adjustPts(d) {
+  if (currentRole !== 'admin') return;
+  const m = members.find(x=>x.id===currentPtsId); if (!m) return;
+  m.points = Math.max(0, m.points+d);
+  const disp = document.getElementById('ptsDisplay');
+  disp.textContent = m.points;
+  disp.style.animation = 'none';
+  void disp.offsetWidth;
+  disp.style.animation = 'ptsFlash .35s ease';
+}
+function savePoints() {
+  if (currentRole !== 'admin') return;
+  const v = document.getElementById('directPtsInput').value;
+  if (v !== '') { const m = members.find(x=>x.id===currentPtsId); if (m) m.points=Math.max(0,parseInt(v)||0); }
+  closeModal('pointsModal'); renderAll();
+  showToast(currentLang==='ar'?'⭐ تم حفظ النقاط':'⭐ Points saved');
+}
+
+/* ═══════════════════════════════════════
+   DELETE (ADMIN ONLY)
+═══════════════════════════════════════ */
+function confirmDelete(id) {
+  if (currentRole !== 'admin') return;
+  const m = members.find(x=>x.id===id); if (!m) return;
+  const ar = currentLang === 'ar';
+  document.getElementById('confirmTitle').textContent = `${ar?'حذف':'Delete'} "${m.name}"?`;
+  document.getElementById('confirmSub').textContent   = ar?'سيتم حذف العضو نهائياً':'Cannot be undone';
+  confirmCallback = ()=>{
+    members=members.filter(x=>x.id!==id); renderAll(); showToast(`🗑️ ${ar?'تم حذف':'Deleted'} "${m.name}"`,true);
+  };
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+document.getElementById('confirmOkBtn').onclick = ()=>{ closeConfirm(); if (confirmCallback) confirmCallback(); };
+function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('open'); }
+
+/* ═══════════════════════════════════════
+   MODAL UTILS
+═══════════════════════════════════════ */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function overlayClick(e,id) { if (e.target===document.getElementById(id)) closeModal(id); }
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+function showToast(msg, isErr=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast'+(isErr?' error':'');
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2800);
+}
+function flashSave() {
+  const el = document.getElementById('saveIndicator');
+  el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 1600);
+}
+
+/* ═══════════════════════════════════════
+   KEYBOARD
+═══════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeModal('memberModal'); closeModal('pointsModal'); closeConfirm();
+  }
+  if (e.key === 'Enter' && document.getElementById('memberModal').classList.contains('open')) saveMember();
+});
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+/* ═══════════════════════════════════════
+   WELCOME SCREEN
+═══════════════════════════════════════ */
+(function initWelcome() {
+  // Create particles
+  const container = document.getElementById('welcomeParticles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'welcome-particle';
+    const size = Math.random() * 6 + 2;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      animation-duration:${Math.random()*8+5}s;
+      animation-delay:${Math.random()*4}s;
+      opacity:${Math.random()*.5+.1};
+      background:${Math.random()>.5?'#00c9ff':'#a78bfa'};
+    `;
+    container.appendChild(p);
+  }
+  // Show enter button after loader
+  setTimeout(() => {
+    const btn = document.getElementById('welcomeEnterBtn');
+    btn.style.display = 'inline-block';
+    btn.classList.add('show');
+    // Auto-dismiss after 5s
+    setTimeout(() => { if(document.getElementById('welcomeScreen')) dismissWelcome(); }, 5000);
+  }, 1800);
+})();
+
+function dismissWelcome() {
+  const ws = document.getElementById('welcomeScreen');
+  if (!ws) return;
+  ws.classList.add('hide');
+  setTimeout(() => ws.remove(), 700);
+}
+
+/* ═══════════════════════════════════════
+   ANIMATED DELETE/ADD HELPERS
+═══════════════════════════════════════ */
+function animateDelete(el, onDone, type='task') {
+  if (!el) { onDone(); return; }
+  const anim = type==='member' ? 'memberDeleteOut' : type==='store' ? 'storeCardOut' : 'cardDeleteOut';
+  el.style.animation = `${anim} 0.38s ease forwards`;
+  el.style.overflow = 'hidden';
+  el.style.pointerEvents = 'none';
+  setTimeout(onDone, 380);
+}
+
+checkSession();
+</script>
+</body>
+</html>
